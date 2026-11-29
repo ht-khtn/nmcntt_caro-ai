@@ -25,7 +25,8 @@ caro-ai/
 │
 ├── ai/                    # Thuật toán AI
 │   ├── __init__.py
-│   ├── ...
+│   ├── Public.py
+|   ├── Algorithm.py
 │
 ├── ui/                    # Giao diện
 │   ├── __init__.py
@@ -55,7 +56,7 @@ caro-ai/
 
 Sử dụng ma trận hai chiều:
 
-- `0`: Ô trống.
+- `-`: Ô trống.
 - `1`: Người chơi.
 - `2`: AI.
 
@@ -283,52 +284,66 @@ class B:
 
 #### 8.2.1. Sơ đồ module
 
-**file1.py**:
+**Public.py**:
 
 ```python
-class A:
-    __init__(arg1,arg2)
-    fun1(a, b)
-    fun2()
-```
+class Minimax:
+    __init__(Computer, Player, win_length)
+    minimax(board, tree_depth, is_maximizing, alpha, beta)
+    AI_choosen_minimax(board)
 
-**file2.py**:
-
-```python
-class B:
-    __init__()
-    fun1(a, b)
-    fun2()
+class Heuristic:
+    __init__(Computer, Player, win_length)
+    heuristic (board)
 ```
 
 #### 8.2.2. Đặc tả function
 
-**file1.py/A**:
+**Public.py / Minimax**:
 
 - Tham số:
-  - `arg1`: Kiểu int
-  - `arg2`: Kiểu int
-
+  - Computer: Kiểu str – Ký hiệu quân cờ của máy tính.
+  - Player: Kiểu str – Ký hiệu quân cờ của người chơi.
+  - win_length: Kiểu int – Số quân liên tiếp cần đạt để chiến thắng.
 - Chức năng:
-  - Module gồm các hàm giao diện, xử lý sự kiện và hiển thị.
+  - Khởi tạo thuật toán Minimax.
+  - Khởi tạo đối tượng Evaluate để đánh giá trạng thái bàn cờ.
+  - Khởi tạo đối tượng Heuristic để tính điểm đánh giá thế cờ.
 
-**file1.py/A/fun1(a,b)**:
+**Public.py / Minimax / minimax(board, tree_depth, is_maximizing, alpha, beta)**:
 
 - Tham số:
-  - `a`: Kiểu int
-  - `b`: Kiểu int
+  - board: Kiểu list – Ma trận biểu diễn trạng thái bàn cờ.
+  - tree_depth: Kiểu int – Độ sâu hiện tại của cây tìm kiếm.
+  - is_maximizing: Kiểu bool – Xác định lượt hiện tại là lượt máy tính hay người chơi.
+  - alpha: Kiểu số – Giá trị Alpha trong thuật toán cắt tỉa Alpha-Beta.
+  - beta: Kiểu số – Giá trị Beta trong thuật toán cắt tỉa Alpha-Beta.
 
-- Trả về: Kiểu int
-
-- Chức năng:
-  - Thực hiện một số thao tác với `a` và `b`, trả về kết quả.
-
-**file1.py/B**:
-
-- Tham số: Không có
+Trả về: Kiểu số (int hoặc float) – Điểm đánh giá trạng thái bàn cờ.
 
 - Chức năng:
-  - Module gồm các hàm giao diện, xử lý sự kiện và hiển thị.
+  - Kiểm tra trạng thái kết thúc của bàn cờ.
+  - Xác định độ sâu tìm kiếm dựa trên kích thước bàn cờ.
+  - Sinh các nước đi hợp lệ.
+  - Mô phỏng nước đi của máy tính và người chơi.
+  - Tìm điểm cao nhất ở lượt máy tính và điểm thấp nhất ở lượt người chơi.
+  - Sử dụng Alpha-Beta Pruning để cắt bỏ các nhánh không cần thiết.
+     
+Lưu ý: dòng if board[i][j] == '-' nếu dùng kí hiệu khác hãy thay đổi ở trong dấu ''
+
+**Public.py / Minimax / AI_choosen_minimax(board)**
+- Tham số:
+  - board: Kiểu list – Ma trận biểu diễn trạng thái bàn cờ.
+
+Trả về: Kiểu tuple hoặc None.
+- Chức năng:
+  - Tìm kiếm các vị trí còn trống.
+  - Mô phỏng từng nước đi của máy tính.
+  - Gọi thuật toán Minimax để đánh giá từng nước đi.
+  - Lựa chọn nước đi có điểm đánh giá cao nhất.
+  - Hàm này trả về quyết định của máy tính
+Lưu ý: dòng if board[i][j] == '-' nếu dùng kí hiệu khác hãy thay đổi ở trong dấu ''
+
 
 ### 8.3. UI
 
