@@ -86,6 +86,12 @@ Chạy chương trình:
 python main.py
 ```
 
+Chạy kiểm thử controller và AI:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## 6. Quy tắc với Git
 
 ### 6.1. Quy tắc commit

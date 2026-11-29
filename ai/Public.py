@@ -1,5 +1,5 @@
 import copy
-from Algorithm import Evaluate
+from .Algorithm import Evaluate
 
 class Minimax:
     def __init__ (self, Computer, Player, win_length):
