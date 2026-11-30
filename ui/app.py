@@ -1,7 +1,3 @@
-"""Giao diện cờ caro (pygame). Cài: pip install pygame-ce  |  Chạy: python ui.py
-
-Người làm logic nối vào PlayScreen.on_cell_click(row, col).
-"""
 import io
 import math
 import random
