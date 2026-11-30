@@ -233,229 +233,157 @@ Các công nghệ và thuật toán có thể được điều chỉnh trong qu�
 
 ## 8. Đặc tả chi tiết
 
-**DƯỚI ĐÂY CHỈ LÀ MINH HOẠ, SỬA LẠI THEO CẤU TRÚC**
-
 ### 8.1. Game Logic
-
-#### 8.1.1. Sơ đồ module
-
-**file1.py**:
-
-```python
-class A:
-    __init__(arg1,arg2)
-    fun1(a, b)
-    fun2()
-```
-
-**file2.py**:
-
-```python
-class B:
-    __init__()
-    fun1(a, b)
-    fun2()
-```
-
-#### 8.1.2. Đặc tả function
-
-**file1.py/A**:
-
-- Tham số:
-  - `arg1`: Kiểu int
-  - `arg2`: Kiểu int
-
-- Chức năng:
-  - Module gồm các hàm giao diện, xử lý sự kiện và hiển thị.
-
-**file1.py/A/fun1(a,b)**:
-
-- Tham số:
-  - `a`: Kiểu int
-  - `b`: Kiểu int
-
-- Trả về: Kiểu int
-
-- Chức năng:
-  - Thực hiện một số thao tác với `a` và `b`, trả về kết quả.
-
-**file1.py/B**:
-
-- Tham số: Không có
-
-- Chức năng:
-  - Module gồm các hàm giao diện, xử lý sự kiện và hiển thị.
 
 ### 8.2. AI
 
 #### 8.2.1. Sơ đồ module
 
-**Public.py**:
+**`ai/Public.py`**:
 
 ```python
 class Minimax:
     __init__(Computer, Player, win_length)
-    minimax(board, tree_depth, is_maximizing, alpha, beta)
     AI_choosen_minimax(board)
+```
 
-class Heuristic:
+**`ai/Algorithm.py`**:
+
+```python
+class Check:
     __init__(Computer, Player, win_length)
-    heuristic (board)
+    check_win(board, symbol)
+    check_full(board)
+
+class Evaluate:
+    __init__(Computer, Player, win_length)
+    evaluate_board(board)
+    evaluate_position(board, symbol)
 ```
 
 #### 8.2.2. Đặc tả function
 
-**Public.py / Minimax**:
+**`ai/Public.py / Minimax.__init__(Computer, Player, win_length)`**:
 
 - Tham số:
-  - Computer: Kiểu str – Ký hiệu quân cờ của máy tính.
-  - Player: Kiểu str – Ký hiệu quân cờ của người chơi.
-  - win_length: Kiểu int – Số quân liên tiếp cần đạt để chiến thắng.
+  - `Computer`: Kiểu int – Giá trị đại diện cho quân AI trên bàn cờ.
+  - `Player`: Kiểu int – Giá trị đại diện cho quân người chơi trên bàn cờ.
+  - `win_length`: Kiểu int – Số quân liên tiếp cần đạt để chiến thắng.
 - Chức năng:
-  - Khởi tạo thuật toán Minimax.
-  - Khởi tạo đối tượng Evaluate để đánh giá trạng thái bàn cờ.
-  - Khởi tạo đối tượng Heuristic để tính điểm đánh giá thế cờ.
+  - Khởi tạo AI cùng các đối tượng đánh giá bàn cờ cần thiết.
 
-**Public.py / Minimax / minimax(board, tree_depth, is_maximizing, alpha, beta)**:
+**`ai/Public.py / Minimax.AI_choosen_minimax(board)`**:
 
 - Tham số:
-  - board: Kiểu list – Ma trận biểu diễn trạng thái bàn cờ.
-  - tree_depth: Kiểu int – Độ sâu hiện tại của cây tìm kiếm.
-  - is_maximizing: Kiểu bool – Xác định lượt hiện tại là lượt máy tính hay người chơi.
-  - alpha: Kiểu số – Giá trị Alpha trong thuật toán cắt tỉa Alpha-Beta.
-  - beta: Kiểu số – Giá trị Beta trong thuật toán cắt tỉa Alpha-Beta.
-
-Trả về: Kiểu số (int hoặc float) – Điểm đánh giá trạng thái bàn cờ.
-
+  - `board`: Kiểu `list[list[int | str]]` – Ma trận bàn cờ; ô trống là `"-"`, quân người chơi và AI lần lượt dùng giá trị `Player` và `Computer`.
+- Trả về: Tuple `(row, col)` gồm tọa độ nước đi, hoặc `None` nếu không còn ô trống.
 - Chức năng:
-  - Kiểm tra trạng thái kết thúc của bàn cờ.
-  - Xác định độ sâu tìm kiếm dựa trên kích thước bàn cờ.
-  - Sinh các nước đi hợp lệ.
-  - Mô phỏng nước đi của máy tính và người chơi.
-  - Tìm điểm cao nhất ở lượt máy tính và điểm thấp nhất ở lượt người chơi.
-  - Sử dụng Alpha-Beta Pruning để cắt bỏ các nhánh không cần thiết.
-     
-Lưu ý: dòng if board[i][j] == '-' nếu dùng kí hiệu khác hãy thay đổi ở trong dấu ''
+  - Chọn nước đi của AI dựa trên trạng thái bàn cờ hiện tại mà không tự cập nhật bàn cờ.
 
-**Public.py / Minimax / AI_choosen_minimax(board)**
+**`ai/Algorithm.py / Check.__init__(Computer, Player, win_length)`**:
+
+- Tham số: `Computer`, `Player` là giá trị quân cờ; `win_length` là số quân liên tiếp cần để thắng.
+- Chức năng: Khởi tạo bộ kiểm tra trạng thái bàn cờ. Được `GameController` và `Evaluate` sử dụng.
+
+**`ai/Algorithm.py / Check.check_win(board, symbol)`**:
+
 - Tham số:
-  - board: Kiểu list – Ma trận biểu diễn trạng thái bàn cờ.
+  - `board`: Ma trận bàn cờ.
+  - `symbol`: Giá trị quân cờ cần kiểm tra.
+- Trả về: `bool` – `True` nếu quân `symbol` đã thắng, ngược lại `False`.
 
-Trả về: Kiểu tuple hoặc None.
-- Chức năng:
-  - Tìm kiếm các vị trí còn trống.
-  - Mô phỏng từng nước đi của máy tính.
-  - Gọi thuật toán Minimax để đánh giá từng nước đi.
-  - Lựa chọn nước đi có điểm đánh giá cao nhất.
-  - Hàm này trả về quyết định của máy tính
-Lưu ý: dòng if board[i][j] == '-' nếu dùng kí hiệu khác hãy thay đổi ở trong dấu ''
+**`ai/Algorithm.py / Check.check_full(board)`**:
 
+- Tham số: `board` – Ma trận bàn cờ.
+- Trả về: `bool` – `True` nếu bàn cờ không còn ô trống, ngược lại `False`.
+
+**`ai/Algorithm.py / Evaluate.__init__(Computer, Player, win_length)`**:
+
+- Tham số: `Computer`, `Player` là giá trị quân cờ; `win_length` là số quân liên tiếp cần để thắng.
+- Chức năng: Khởi tạo bộ đánh giá trạng thái bàn cờ, được `Minimax` sử dụng.
+
+**`ai/Algorithm.py / Evaluate.evaluate_board(board)`**:
+
+- Tham số: `board` – Ma trận bàn cờ.
+- Trả về: Điểm kết thúc (`1000000` nếu AI thắng, `-1000000` nếu người chơi thắng, `0` nếu bàn cờ hòa), hoặc `None` nếu ván chưa kết thúc.
+
+**`ai/Algorithm.py / Evaluate.evaluate_position(board, symbol)`**:
+
+- Tham số:
+  - `board`: Ma trận bàn cờ.
+  - `symbol`: Giá trị quân cờ cần đánh giá.
+- Trả về: `int` – Điểm đánh giá các chuỗi quân và hai đầu còn trống của `symbol`.
 
 ### 8.3. UI
 
 #### 8.3.1. Sơ đồ module
 
-**file1.py**:
+**`ui/app.py`**:
 
 ```python
-class A:
-    __init__(arg1,arg2)
-    fun1(a, b)
-    fun2()
+class CaroApp:
+    __init__(controller)
+    run()
 ```
 
-**file2.py**:
+#### 8.3.2. Đặc tả function
 
-```python
-class B:
-    __init__()
-    fun1(a, b)
-    fun2()
-```
-
-#### 8.2.2. Đặc tả function
-
-**file1.py/A**:
+**`ui/app.py / CaroApp.__init__(controller)`**:
 
 - Tham số:
-  - `arg1`: Kiểu int
-  - `arg2`: Kiểu int
-
+  - `controller`: Đối tượng `GameController` để UI điều phối và hiển thị trạng thái ván chơi.
 - Chức năng:
-  - Module gồm các hàm giao diện, xử lý sự kiện và hiển thị.
+  - Khởi tạo ứng dụng giao diện Caro.
 
-**file1.py/A/fun1(a,b)**:
+**`ui/app.py / CaroApp.run()`**:
 
-- Tham số:
-  - `a`: Kiểu int
-  - `b`: Kiểu int
-
-- Trả về: Kiểu int
-
-- Chức năng:
-  - Thực hiện một số thao tác với `a` và `b`, trả về kết quả.
-
-**file1.py/B**:
-
-- Tham số: Không có
-
-- Chức năng:
-  - Module gồm các hàm giao diện, xử lý sự kiện và hiển thị.
-
-**file2.py/B/fun2()**:
-
-- Tham số: Không có
-- Trả về: Không có
-- Chức năng:
-  - Thực hiện một số thao tác.
+- Tham số: Không có.
+- Trả về: Không có.
+- Chức năng: Chạy vòng lặp giao diện và xử lý sự kiện của ứng dụng.
 
 ### 8.4. Controller
 
 #### 8.4.1. Sơ đồ module
 
-**file1.py**:
+**`controller/game_controller.py`**:
 
 ```python
-class A:
-    __init__(arg1,arg2)
-    fun1(a, b)
-    fun2()
-```
-
-**file2.py**:
-
-```python
-class B:
-    __init__()
-    fun1(a, b)
-    fun2()
+class GameController:
+    __init__(board_size, ai_player, win_length=5, mode="pvc")
+    configure_game(board_size, mode)
+    handle_move(row, col)
+    restart_game()
 ```
 
 #### 8.4.2. Đặc tả function
 
-**file1.py/A**:
+**`controller/game_controller.py / GameController.__init__(board_size, ai_player, win_length=5, mode="pvc")`**:
 
 - Tham số:
-  - `arg1`: Kiểu int
-  - `arg2`: Kiểu int
-
+  - `board_size`: Kiểu int – Kích thước bàn cờ vuông.
+  - `ai_player`: Đối tượng AI có hàm `AI_choosen_minimax(board)`.
+  - `win_length`: Kiểu int – Số quân liên tiếp cần để thắng.
+  - `mode`: Kiểu str – Chế độ chơi, `"pvp"` (người với người) hoặc `"pvc"` (người với máy).
+- Trả về: Đối tượng `GameController`.
 - Chức năng:
-  - Module gồm các hàm giao diện, xử lý sự kiện và hiển thị.
+  - Khởi tạo bàn cờ và trạng thái ván chơi. `board_size` phải lớn hơn 0; `mode` phải là `"pvp"` hoặc `"pvc"`.
 
-**file1.py/A/fun1(a,b)**:
+**`controller/game_controller.py / GameController.configure_game(board_size, mode)`**:
 
-- Tham số:
-  - `a`: Kiểu int
-  - `b`: Kiểu int
+- Tham số: `board_size` là kích thước bàn cờ (số nguyên dương); `mode` là `"pvp"` hoặc `"pvc"`.
+- Trả về: Không có.
+- Chức năng: Cập nhật kích thước và chế độ chơi, sau đó khởi động lại ván.
 
-- Trả về: Kiểu int
+**`controller/game_controller.py / GameController.handle_move(row, col)`**:
 
-- Chức năng:
-  - Thực hiện một số thao tác với `a` và `b`, trả về kết quả.
+- Tham số: `row`, `col` là chỉ số hàng và cột của nước đi, đánh số từ `0`.
+- Trả về: `bool` – `True` nếu nước đi được chấp nhận, ngược lại `False`.
+- Chức năng: Tiếp nhận nước đi; ở chế độ `"pvc"` xử lý lượt người và lượt AI, ở chế độ `"pvp"` xử lý lượt của người chơi hiện tại.
 
-**file1.py/B**:
+**`controller/game_controller.py / GameController.restart_game()`**:
 
-- Tham số: Không có
+- Tham số: Không có.
+- Trả về: Không có.
+- Chức năng: Xóa các nước đi và đưa trạng thái ván về ban đầu.
 
-- Chức năng:
-  - Module gồm các hàm giao diện, xử lý sự kiện và hiển thị.
+UI đọc trực tiếp các thuộc tính trạng thái công khai của controller: `board`, `current_player`, `winner`, `game_over`, `is_draw`, `HUMAN_PLAYER` và `COMPUTER_PLAYER`. Ô trống trên bàn cờ được biểu diễn bằng `"-"`.
