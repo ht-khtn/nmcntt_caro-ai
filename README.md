@@ -235,6 +235,115 @@ Các công nghệ và thuật toán có thể được điều chỉnh trong qu�
 
 ### 8.1. Game Logic
 
+#### 8.1.1. Sơ đồ module
+
+Các thành phần sau được export từ `game/__init__.py` và có thể import trực tiếp từ package `game`.
+
+**`game/board.py`**:
+
+```python
+class Board:
+    __init__(size=DEFAULT_BOARD_SIZE)
+    is_within_bounds(row, col)
+    is_valid_move(row, col)
+    place_move(row, col, player)
+    undo_move()
+    get_last_move()
+    is_full()
+    get_board()
+    reset()
+```
+
+**`game/rules.py`**:
+
+```python
+check_win(board, row, col, player, win_length=DEFAULT_WIN_LENGTH)
+check_draw(board, empty_symbol=EMPTY)
+get_winning_cells(board, row, col, player, win_length=DEFAULT_WIN_LENGTH)
+```
+
+Các hằng số được export:
+
+- `EMPTY`: Ký hiệu ô trống (`"-"`).
+- `PLAYER_HUMAN`: Giá trị quân người chơi (`1`).
+- `PLAYER_AI`: Giá trị quân AI (`2`).
+- `DEFAULT_BOARD_SIZE`: Kích thước bàn cờ mặc định (`15`).
+- `DEFAULT_WIN_LENGTH`: Số quân mặc định để thắng (`5`).
+
+#### 8.1.2. Đặc tả function
+
+**`game/board.py / Board.__init__(size=DEFAULT_BOARD_SIZE)`**:
+
+- Tham số: `size` – Kiểu int, kích thước bàn cờ vuông.
+- Trả về: Đối tượng `Board`.
+- Chức năng: Khởi tạo bàn cờ trống và lịch sử nước đi. `size` phải lớn hơn `0`; nếu không sẽ phát sinh `ValueError`.
+
+**`game/board.py / Board.is_within_bounds(row, col)`**:
+
+- Tham số: `row`, `col` – Chỉ số hàng và cột, bắt đầu từ `0`.
+- Trả về: `bool` – `True` nếu tọa độ nằm trong bàn cờ.
+
+**`game/board.py / Board.is_valid_move(row, col)`**:
+
+- Tham số: `row`, `col` – Tọa độ nước đi.
+- Trả về: `bool` – `True` nếu tọa độ nằm trong bàn cờ và ô đó đang trống.
+
+**`game/board.py / Board.place_move(row, col, player)`**:
+
+- Tham số:
+  - `row`, `col`: Tọa độ cần đánh.
+  - `player`: Giá trị quân cờ, thường là `PLAYER_HUMAN` hoặc `PLAYER_AI`.
+- Trả về: `bool` – `True` nếu đặt quân thành công; `False` nếu tọa độ không hợp lệ hoặc ô đã có quân.
+- Chức năng: Cập nhật bàn cờ và thêm nước đi vào lịch sử.
+
+**`game/board.py / Board.undo_move()`**:
+
+- Tham số: Không có.
+- Trả về: Tuple `(row, col, player)` của nước đi vừa hoàn tác, hoặc `None` nếu chưa có nước đi.
+- Chức năng: Gỡ nước đi gần nhất khỏi bàn cờ và lịch sử.
+
+**`game/board.py / Board.get_last_move()`**:
+
+- Tham số: Không có.
+- Trả về: Tuple `(row, col, player)` của nước đi gần nhất, hoặc `None` nếu lịch sử trống.
+
+**`game/board.py / Board.is_full()`**:
+
+- Tham số: Không có.
+- Trả về: `bool` – `True` nếu bàn cờ không còn ô trống.
+
+**`game/board.py / Board.get_board()`**:
+
+- Tham số: Không có.
+- Trả về: Bản sao ma trận bàn cờ (`list[list[str | int]]`); có thể cập nhật bản sao mà không làm thay đổi bàn cờ gốc.
+
+**`game/board.py / Board.reset()`**:
+
+- Tham số: Không có.
+- Trả về: Không có.
+- Chức năng: Xóa bàn cờ và lịch sử nước đi.
+
+**`game/rules.py / check_win(board, row, col, player, win_length=DEFAULT_WIN_LENGTH)`**:
+
+- Tham số:
+  - `board`: Ma trận bàn cờ.
+  - `row`, `col`: Tọa độ nước đi vừa đánh.
+  - `player`: Giá trị quân cờ cần kiểm tra.
+  - `win_length`: Số quân liên tiếp cần để thắng.
+- Trả về: `bool` – `True` nếu nước đi tại tọa độ đã tạo thành ít nhất `win_length` quân liên tiếp theo hàng ngang, dọc hoặc chéo.
+
+**`game/rules.py / check_draw(board, empty_symbol=EMPTY)`**:
+
+- Tham số:
+  - `board`: Ma trận bàn cờ.
+  - `empty_symbol`: Ký hiệu ô trống, mặc định là `EMPTY`.
+- Trả về: `bool` – `True` nếu bàn cờ không còn ô trống.
+
+**`game/rules.py / get_winning_cells(board, row, col, player, win_length=DEFAULT_WIN_LENGTH)`**:
+
+- Tham số: Giống `check_win`.
+- Trả về: Danh sách tọa độ `(row, col)` thuộc chuỗi quân thắng nếu đạt ít nhất `win_length`; trả về danh sách rỗng nếu không thắng hoặc tọa độ không hợp lệ.
+
 ### 8.2. AI
 
 #### 8.2.1. Sơ đồ module
