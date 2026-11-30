@@ -3,9 +3,9 @@ import copy
 import random
 import unittest
 
-from ai.Algorithm import Count, Check, Evaluate
+from ai.Algorithm import Count, Evaluate
 from ai.Public import Minimax
-
+from game import has_won, is_full
 
 
 # ============================================================
@@ -99,14 +99,7 @@ class CountTests(unittest.TestCase):
 # CHECK TESTS
 # ============================================================
 
-class CheckTests(unittest.TestCase):
-    def setUp(self):
-        self.checker = Check(
-            Computer=2,
-            Player=1,
-            win_length=5
-        )
-
+class GameRuleTests(unittest.TestCase):
     def test_detects_win_in_all_four_directions(self):
         board: Board = [["-" for _ in range(6)] for _ in range(6)]
         cases = {
@@ -132,7 +125,7 @@ class CheckTests(unittest.TestCase):
                     board[row][col] = 2
 
                 self.assertTrue(
-                    self.checker.check_win(board, 2)
+                    has_won(board, 2, 5)
                 )
 
     def test_does_not_detect_four_consecutive_stones(self):
@@ -145,7 +138,7 @@ class CheckTests(unittest.TestCase):
             ["-", "-", "-", "-", "-", "-"],
         ]
 
-        self.assertFalse(self.checker.check_win(board, 2))
+        self.assertFalse(has_won(board, 2, 5))
 
     def test_does_not_detect_broken_line(self):
         board = [
@@ -157,7 +150,7 @@ class CheckTests(unittest.TestCase):
             ["-", "-", "-", "-", "-", "-"],
         ]
 
-        self.assertFalse(self.checker.check_win(board, 2))
+        self.assertFalse(has_won(board, 2, 5))
 
     def test_detects_more_than_five_consecutive_stones(self):
         board = [
@@ -169,7 +162,7 @@ class CheckTests(unittest.TestCase):
             ["-", "-", "-", "-", "-", "-"],
         ]
 
-        self.assertTrue(self.checker.check_win(board, 2))
+        self.assertTrue(has_won(board, 2, 5))
 
     def test_detects_win_on_10x10_board(self):
         board: Board = [["-" for _ in range(10)] for _ in range(10)]
@@ -178,7 +171,7 @@ class CheckTests(unittest.TestCase):
         for i in range(5):
             board[2 + i][7 - i] = 1
 
-        self.assertTrue(self.checker.check_win(board, 1))
+        self.assertTrue(has_won(board, 1, 5))
 
     def test_detects_full_board(self):
         board = [
@@ -187,7 +180,7 @@ class CheckTests(unittest.TestCase):
             [1, 2, 1],
         ]
 
-        self.assertTrue(self.checker.check_full(board))
+        self.assertTrue(is_full(board))
 
     def test_detects_board_with_empty_cell(self):
         board = [
@@ -196,7 +189,7 @@ class CheckTests(unittest.TestCase):
             [1, 2, "-"],
         ]
 
-        self.assertFalse(self.checker.check_full(board))
+        self.assertFalse(is_full(board))
 
 
 # ============================================================
@@ -370,7 +363,6 @@ class MinimaxTests(unittest.TestCase):
         self.assertEqual(board[row][col], "-")
 
     def find_immediate_winning_moves(self, board, symbol, win_length):
-        checker = Check(2, 1, win_length)
         winning_moves = set()
 
         for row in range(len(board)):
@@ -381,7 +373,7 @@ class MinimaxTests(unittest.TestCase):
                 candidate = copy.deepcopy(board)
                 candidate[row][col] = symbol
 
-                if checker.check_win(candidate, symbol):
+                if has_won(candidate, symbol, win_length):
                     winning_moves.add((row, col))
 
         return winning_moves
@@ -429,8 +421,6 @@ class MinimaxTests(unittest.TestCase):
             ),
         }
 
-        checker = Check(2, 1, 3)
-
         for direction, (board, expected_move) in cases.items():
             with self.subTest(direction=direction):
                 self.assertEqual(
@@ -440,7 +430,7 @@ class MinimaxTests(unittest.TestCase):
                     {expected_move}
                 )
 
-                move = self.ai.AI_choosen_minimax(board)
+                move = self.ai.choose_move(board)
 
                 if move is None:
                     self.fail("AI returned None despite available moves")
@@ -451,7 +441,7 @@ class MinimaxTests(unittest.TestCase):
                 result_board[move[0]][move[1]] = 2
 
                 self.assertTrue(
-                    checker.check_win(result_board, 2)
+                    has_won(result_board, 2, 3)
                 )
 
     # --------------------------------------------------------
@@ -490,7 +480,7 @@ class MinimaxTests(unittest.TestCase):
 
                 expected_move = next(iter(threats))
 
-                move = self.ai.AI_choosen_minimax(board)
+                move = self.ai.choose_move(board)
 
                 if move is None:
                     self.fail("AI returned None despite available moves")
@@ -523,7 +513,7 @@ class MinimaxTests(unittest.TestCase):
             {(0, 2)}
         )
 
-        move = self.ai.AI_choosen_minimax(board)
+        move = self.ai.choose_move(board)
 
         self.assertEqual(move, (0, 2))
 
@@ -534,7 +524,7 @@ class MinimaxTests(unittest.TestCase):
             ["-", "-", "-"],
         ]
 
-        move = self.ai.AI_choosen_minimax(board)
+        move = self.ai.choose_move(board)
 
         self.assert_legal_move(board, move)
 
@@ -547,7 +537,7 @@ class MinimaxTests(unittest.TestCase):
 
         original_board = copy.deepcopy(board)
 
-        move = self.ai.AI_choosen_minimax(board)
+        move = self.ai.choose_move(board)
 
         self.assert_legal_move(board, move)
         self.assertEqual(board, original_board)
@@ -559,11 +549,11 @@ class MinimaxTests(unittest.TestCase):
             [2, 1, 1],
         ]
 
-        self.assertFalse(Check(2, 1, 3).check_win(board, 1))
-        self.assertFalse(Check(2, 1, 3).check_win(board, 2))
+        self.assertFalse(has_won(board, 1, 3))
+        self.assertFalse(has_won(board, 2, 3))
 
         self.assertIsNone(
-            self.ai.AI_choosen_minimax(board)
+            self.ai.choose_move(board)
         )
 
     def test_chooses_only_remaining_empty_cell(self):
@@ -573,7 +563,7 @@ class MinimaxTests(unittest.TestCase):
             [2, 1, "-"],
         ]
 
-        move = self.ai.AI_choosen_minimax(board)
+        move = self.ai.choose_move(board)
 
         self.assertEqual(move, (2, 2))
 
@@ -639,8 +629,6 @@ class MinimaxTests(unittest.TestCase):
 
         line_cells, target, decoy = cases[direction]
 
-        checker = Check(2, 1, 5)
-
         for seed in range(1000):
             rng = random.Random(seed)
 
@@ -658,10 +646,10 @@ class MinimaxTests(unittest.TestCase):
             board[target[0]][target[1]] = "-"
             board[decoy[0]][decoy[1]] = "-"
 
-            if checker.check_win(board, 1):
+            if has_won(board, 1, 5):
                 continue
 
-            if checker.check_win(board, 2):
+            if has_won(board, 2, 5):
                 continue
 
             if self.find_immediate_winning_moves(
@@ -692,15 +680,13 @@ class MinimaxTests(unittest.TestCase):
             "anti_diagonal",
         ]
 
-        checker = Check(2, 1, 5)
-
         for direction in directions:
             with self.subTest(direction=direction):
                 ai, board, target = self.make_6x6_case(
                     2, direction
                 )
 
-                move = ai.AI_choosen_minimax(board)
+                move = ai.choose_move(board)
 
                 if move is None:
                     self.fail("AI returned None despite available moves")
@@ -711,7 +697,7 @@ class MinimaxTests(unittest.TestCase):
                 result_board[move[0]][move[1]] = 2
 
                 self.assertTrue(
-                    checker.check_win(result_board, 2)
+                    has_won(result_board, 2, 5)
                 )
 
     # --------------------------------------------------------
@@ -739,7 +725,7 @@ class MinimaxTests(unittest.TestCase):
                     {target}
                 )
 
-                move = ai.AI_choosen_minimax(board)
+                move = ai.choose_move(board)
 
                 if move is None:
                     self.fail("AI returned None despite available moves")

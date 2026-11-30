@@ -319,26 +319,23 @@ class PlayScreen(Screen):
     def reset(self):
         self.app.controller.restart_game()
 
+    def _player_mark(self, player):
+        if player == self.app.controller.HUMAN_PLAYER:
+            return "X"
+        if player == self.app.controller.COMPUTER_PLAYER:
+            return "O"
+        return ""
+
     @property
     def grid(self):
-        board = self.app.controller.board
         return [
-            [
-                "X" if cell == self.app.controller.HUMAN_PLAYER
-                else "O" if cell == self.app.controller.COMPUTER_PLAYER
-                else ""
-                for cell in row
-            ]
-            for row in board
+            [self._player_mark(cell) for cell in row]
+            for row in self.app.controller.board
         ]
 
     @property
     def turn(self):
-        return (
-            "X"
-            if self.app.controller.current_player == self.app.controller.HUMAN_PLAYER
-            else "O"
-        )
+        return self._player_mark(self.app.controller.current_player)
 
     def handle(self, event):
         if super().handle(event):
@@ -366,7 +363,7 @@ class PlayScreen(Screen):
             if controller.is_draw:
                 result = "Hòa!"
             else:
-                winner = "X" if controller.winner == controller.HUMAN_PLAYER else "O"
+                winner = self._player_mark(controller.winner)
                 result = f"{winner} chiến thắng!"
             text(surface, result, 20, (900, 245), bold=True)
         else:

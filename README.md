@@ -242,6 +242,8 @@ Các thành phần sau được export từ `game/__init__.py` và có thể imp
 **`game/board.py`**:
 
 ```python
+is_full(grid, empty_symbol=EMPTY)
+
 class Board:
     __init__(size=DEFAULT_BOARD_SIZE)
     is_within_bounds(row, col)
@@ -258,7 +260,8 @@ class Board:
 
 ```python
 check_win(board, row, col, player, win_length=DEFAULT_WIN_LENGTH)
-check_draw(board, empty_symbol=EMPTY)
+has_won(board, player, win_length=DEFAULT_WIN_LENGTH)
+get_consecutive_cells(board, row, col, player, dr, dc)
 get_winning_cells(board, row, col, player, win_length=DEFAULT_WIN_LENGTH)
 ```
 
@@ -312,6 +315,11 @@ Các hằng số được export:
 - Tham số: Không có.
 - Trả về: `bool` – `True` nếu bàn cờ không còn ô trống.
 
+**`game/board.py / is_full(grid, empty_symbol=EMPTY)`**:
+
+- Tham số: Ma trận bàn cờ và ký hiệu ô trống.
+- Trả về: `bool` – `True` nếu bàn cờ không còn ô trống. `Board.is_full()` dùng chung hàm này.
+
 **`game/board.py / Board.get_board()`**:
 
 - Tham số: Không có.
@@ -332,12 +340,17 @@ Các hằng số được export:
   - `win_length`: Số quân liên tiếp cần để thắng.
 - Trả về: `bool` – `True` nếu nước đi tại tọa độ đã tạo thành ít nhất `win_length` quân liên tiếp theo hàng ngang, dọc hoặc chéo.
 
-**`game/rules.py / check_draw(board, empty_symbol=EMPTY)`**:
+**`game/rules.py / has_won(board, player, win_length=DEFAULT_WIN_LENGTH)`**:
 
 - Tham số:
   - `board`: Ma trận bàn cờ.
-  - `empty_symbol`: Ký hiệu ô trống, mặc định là `EMPTY`.
-- Trả về: `bool` – `True` nếu bàn cờ không còn ô trống.
+  - `player`: Giá trị quân cờ cần kiểm tra.
+  - `win_length`: Số quân liên tiếp cần để thắng.
+- Trả về: `bool` – `True` nếu `player` có chuỗi thắng ở bất kỳ vị trí nào trên bàn.
+
+**`game/rules.py / get_consecutive_cells(board, row, col, player, dr, dc)`**:
+
+- Trả về: Danh sách tọa độ liên tiếp cùng quân cờ theo một hướng, bắt đầu tại `(row, col)`. AI dùng chung phép dò chuỗi này khi đánh giá thế cờ.
 
 **`game/rules.py / get_winning_cells(board, row, col, player, win_length=DEFAULT_WIN_LENGTH)`**:
 
@@ -353,22 +366,25 @@ Các hằng số được export:
 ```python
 class Minimax:
     __init__(Computer, Player, win_length)
-    AI_choosen_minimax(board)
+    choose_move(board)
 ```
 
 **`ai/Algorithm.py`**:
 
 ```python
-class Check:
-    __init__(Computer, Player, win_length)
-    check_win(board, symbol)
-    check_full(board)
+class Count:
+    count_line(board, row, column, symbol, dr, dc)
+    count_both_directions(board, row, column, symbol, dr, dc)
+    count_open_and_end(board, row, column, symbol, dr, dc)
 
 class Evaluate:
     __init__(Computer, Player, win_length)
     evaluate_board(board)
+    evaluate_heuristic(board)
     evaluate_position(board, symbol)
 ```
+
+AI dùng luật thắng và kiểm tra bàn đầy từ `game`; module AI chỉ chịu trách nhiệm tìm kiếm và chấm điểm.
 
 #### 8.2.2. Đặc tả function
 
@@ -381,30 +397,13 @@ class Evaluate:
 - Chức năng:
   - Khởi tạo AI cùng các đối tượng đánh giá bàn cờ cần thiết.
 
-**`ai/Public.py / Minimax.AI_choosen_minimax(board)`**:
+**`ai/Public.py / Minimax.choose_move(board)`**:
 
 - Tham số:
   - `board`: Kiểu `list[list[int | str]]` – Ma trận bàn cờ; ô trống là `"-"`, quân người chơi và AI lần lượt dùng giá trị `Player` và `Computer`.
 - Trả về: Tuple `(row, col)` gồm tọa độ nước đi, hoặc `None` nếu không còn ô trống.
 - Chức năng:
   - Chọn nước đi của AI dựa trên trạng thái bàn cờ hiện tại mà không tự cập nhật bàn cờ.
-
-**`ai/Algorithm.py / Check.__init__(Computer, Player, win_length)`**:
-
-- Tham số: `Computer`, `Player` là giá trị quân cờ; `win_length` là số quân liên tiếp cần để thắng.
-- Chức năng: Khởi tạo bộ kiểm tra trạng thái bàn cờ. Được `GameController` và `Evaluate` sử dụng.
-
-**`ai/Algorithm.py / Check.check_win(board, symbol)`**:
-
-- Tham số:
-  - `board`: Ma trận bàn cờ.
-  - `symbol`: Giá trị quân cờ cần kiểm tra.
-- Trả về: `bool` – `True` nếu quân `symbol` đã thắng, ngược lại `False`.
-
-**`ai/Algorithm.py / Check.check_full(board)`**:
-
-- Tham số: `board` – Ma trận bàn cờ.
-- Trả về: `bool` – `True` nếu bàn cờ không còn ô trống, ngược lại `False`.
 
 **`ai/Algorithm.py / Evaluate.__init__(Computer, Player, win_length)`**:
 
@@ -422,6 +421,10 @@ class Evaluate:
   - `board`: Ma trận bàn cờ.
   - `symbol`: Giá trị quân cờ cần đánh giá.
 - Trả về: `int` – Điểm đánh giá các chuỗi quân và hai đầu còn trống của `symbol`.
+
+**`ai/Algorithm.py / Evaluate.evaluate_heuristic(board)`**:
+
+- Trả về: Điểm chênh lệch giữa thế cờ AI và người chơi. Chỉ chấm heuristic; trạng thái thắng/hòa được xác định bằng các luật của `game`.
 
 ### 8.3. UI
 
@@ -470,7 +473,7 @@ class GameController:
 
 - Tham số:
   - `board_size`: Kiểu int – Kích thước bàn cờ vuông.
-  - `ai_player`: Đối tượng AI có hàm `AI_choosen_minimax(board)`.
+  - `ai_player`: Đối tượng có hàm `choose_move(board)`; chỉ bắt buộc ở chế độ `"pvc"`.
   - `win_length`: Kiểu int – Số quân liên tiếp cần để thắng.
   - `mode`: Kiểu str – Chế độ chơi, `"pvp"` (người với người) hoặc `"pvc"` (người với máy).
 - Trả về: Đối tượng `GameController`.

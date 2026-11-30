@@ -1,11 +1,18 @@
+from typing import Protocol
+
 from game import (
     EMPTY,
     PLAYER_AI,
     PLAYER_HUMAN,
     Board,
-    check_draw,
     check_win,
 )
+
+
+class MoveChooser(Protocol):
+    def choose_move(
+        self, board: list[list[str | int]]
+    ) -> tuple[int, int] | None: ...
 
 
 class GameController:
@@ -14,15 +21,23 @@ class GameController:
     COMPUTER_PLAYER = PLAYER_AI
     EMPTY_CELL = EMPTY
 
-    def __init__(self, board_size, ai_player, win_length=5, mode="pvc"):
+    def __init__(
+        self,
+        board_size: int,
+        ai_player: MoveChooser | None = None,
+        win_length: int = 5,
+        mode: str = "pvc",
+    ):
         if board_size <= 0:
             raise ValueError("board_size must be greater than zero")
         self._validate_win_length(board_size, win_length)
 
+        mode = self._validate_mode(mode)
+        self._validate_move_chooser(mode, ai_player)
         self.board_size = board_size
         self.ai_player = ai_player
         self.win_length = win_length
-        self.mode = self._validate_mode(mode)
+        self.mode = mode
         self.board_model = Board(board_size)
         self.current_player = self.HUMAN_PLAYER
 
@@ -46,10 +61,16 @@ class GameController:
         if win_length <= 0 or win_length > board_size:
             raise ValueError("win_length must be between 1 and board_size")
 
+    @staticmethod
+    def _validate_move_chooser(mode, ai_player):
+        if mode == "pvc" and ai_player is None:
+            raise ValueError("ai_player is required in 'pvc' mode")
+
     def configure_game(self, board_size, mode):
         if board_size <= 0:
             raise ValueError("board_size must be greater than zero")
         mode = self._validate_mode(mode)
+        self._validate_move_chooser(mode, self.ai_player)
         self._validate_win_length(board_size, self.win_length)
         self.board_size = board_size
         self.mode = mode
@@ -92,9 +113,11 @@ class GameController:
         return True
 
     def _handle_ai_move(self):
-        move = self.ai_player.AI_choosen_minimax(self.board)
+        if self.ai_player is None:
+            raise RuntimeError("AI player is required in 'pvc' mode")
+        move = self.ai_player.choose_move(self.board)
         if move is None:
-            if check_draw(self.board):
+            if self.board_model.is_full():
                 self.game_over = True
                 self.is_draw = True
                 return
@@ -108,12 +131,6 @@ class GameController:
             raise RuntimeError(f"AI returned an invalid move: {move!r}")
 
         row, col = move
-        if (
-            not (0 <= row < self.board_size and 0 <= col < self.board_size)
-            or self.board[row][col] != self.EMPTY_CELL
-        ):
-            raise RuntimeError(f"AI returned an illegal move: {move!r}")
-
         if not self.board_model.place_move(row, col, self.COMPUTER_PLAYER):
             raise RuntimeError(f"AI returned an illegal move: {move!r}")
 
@@ -132,6 +149,6 @@ class GameController:
         if check_win(self.board, row, col, player, self.win_length):
             self.winner = player
             self.game_over = True
-        elif check_draw(self.board):
+        elif self.board_model.is_full():
             self.game_over = True
             self.is_draw = True

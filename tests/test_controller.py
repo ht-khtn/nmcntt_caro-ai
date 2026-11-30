@@ -9,7 +9,7 @@ class FixedAI:
         self.calls = 0
         self.received_board = []
 
-    def AI_choosen_minimax(self, board):
+    def choose_move(self, board):
         self.calls += 1
         self.received_board = [row[:] for row in board]
         return self.move
@@ -69,8 +69,7 @@ class GameControllerTests(unittest.TestCase):
         self.assertFalse(controller.is_draw)
 
     def test_pvp_moves_alternate_without_calling_ai(self):
-        ai = FixedAI((1, 1))
-        controller = GameController(3, ai, win_length=3, mode="pvp")
+        controller = GameController(3, win_length=3, mode="pvp")
 
         self.assertTrue(controller.handle_move(0, 0))
         self.assertEqual(controller.current_player, GameController.COMPUTER_PLAYER)
@@ -78,7 +77,6 @@ class GameControllerTests(unittest.TestCase):
         self.assertEqual(controller.current_player, GameController.HUMAN_PLAYER)
         self.assertEqual(controller.board[0][0], GameController.HUMAN_PLAYER)
         self.assertEqual(controller.board[1][1], GameController.COMPUTER_PLAYER)
-        self.assertEqual(ai.calls, 0)
         self.assertEqual(
             controller.board_model.move_history,
             [(0, 0, GameController.HUMAN_PLAYER),

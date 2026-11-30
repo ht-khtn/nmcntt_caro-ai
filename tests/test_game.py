@@ -5,9 +5,9 @@ from game import (
     PLAYER_AI,
     PLAYER_HUMAN,
     Board,
-    check_draw,
     check_win,
     get_winning_cells,
+    is_full,
 )
 
 
@@ -97,14 +97,14 @@ class TestRules(unittest.TestCase):
         self.assertFalse(check_win(board.grid, 0, 2, PLAYER_HUMAN))
         self.assertEqual(get_winning_cells(board.grid, 0, 2, PLAYER_HUMAN), [])
 
-    def test_check_draw(self):
+    def test_is_full_grid(self):
         board = Board(size=2)
-        self.assertFalse(check_draw(board.grid))
+        self.assertFalse(is_full(board.grid))
         board.place_move(0, 0, PLAYER_HUMAN)
         board.place_move(0, 1, PLAYER_AI)
         board.place_move(1, 0, PLAYER_AI)
         board.place_move(1, 1, PLAYER_HUMAN)
-        self.assertTrue(check_draw(board.grid))
+        self.assertTrue(is_full(board.grid))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,16 @@
+from collections.abc import Sequence
+
 EMPTY = "-"
 PLAYER_HUMAN = 1
 PLAYER_AI = 2
 DEFAULT_BOARD_SIZE = 15
+
+
+def is_full(
+    grid: Sequence[Sequence[str | int]], empty_symbol: str = EMPTY
+) -> bool:
+    """Return True if the board has no empty cells."""
+    return all(empty_symbol not in row for row in grid)
 
 
 class Board:
@@ -44,7 +53,7 @@ class Board:
 
     def is_full(self) -> bool:
         """Return True if there are no empty cells left on the board."""
-        return all(EMPTY not in row for row in self.grid)
+        return is_full(self.grid)
 
     def get_board(self) -> list[list[str | int]]:
         """Return a shallow-copied 2D list of the current board state."""
