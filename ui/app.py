@@ -289,7 +289,7 @@ class SettingsScreen(Screen):
             self.buttons.append(Button(label, (x, 265), (250, 70),
                                        lambda k=key: s.update(mode=k),
                                        lambda k=key: s["mode"] == k))
-        for x, n in ((CX - 180, 3), (CX, 10), (CX + 180, 15)):
+        for x, n in ((CX - 180, 5), (CX, 10), (CX + 180, 15)):
             self.buttons.append(Button(f"{n} x {n}", (x, 420), (150, 70),
                                        lambda v=n: s.update(size=v),
                                        lambda v=n: s["size"] == v))

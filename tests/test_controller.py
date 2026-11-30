@@ -62,6 +62,7 @@ class GameControllerTests(unittest.TestCase):
         controller.restart_game()
 
         self.assertEqual(controller.board, [["-"] * 3 for _ in range(3)])
+        self.assertEqual(controller.board_model.move_history, [])
         self.assertEqual(controller.current_player, GameController.HUMAN_PLAYER)
         self.assertIsNone(controller.winner)
         self.assertFalse(controller.game_over)
@@ -78,6 +79,11 @@ class GameControllerTests(unittest.TestCase):
         self.assertEqual(controller.board[0][0], GameController.HUMAN_PLAYER)
         self.assertEqual(controller.board[1][1], GameController.COMPUTER_PLAYER)
         self.assertEqual(ai.calls, 0)
+        self.assertEqual(
+            controller.board_model.move_history,
+            [(0, 0, GameController.HUMAN_PLAYER),
+             (1, 1, GameController.COMPUTER_PLAYER)],
+        )
 
     def test_configure_game_resets_board_and_applies_settings(self):
         controller = GameController(3, FixedAI((1, 1)), win_length=3)
@@ -89,6 +95,16 @@ class GameControllerTests(unittest.TestCase):
         self.assertEqual(controller.mode, "pvp")
         self.assertEqual(controller.board, [["-"] * 5 for _ in range(5)])
         self.assertEqual(controller.current_player, GameController.HUMAN_PLAYER)
+
+    def test_win_length_must_fit_board_size(self):
+        with self.assertRaises(ValueError):
+            GameController(3, FixedAI((1, 1)))
+
+        controller = GameController(5, FixedAI((1, 1)))
+        with self.assertRaises(ValueError):
+            controller.configure_game(3, "pvp")
+
+        self.assertEqual(controller.board_size, 5)
 
 
 if __name__ == "__main__":

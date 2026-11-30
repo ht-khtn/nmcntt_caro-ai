@@ -365,14 +365,13 @@ class GameController:
   - `win_length`: Kiểu int – Số quân liên tiếp cần để thắng.
   - `mode`: Kiểu str – Chế độ chơi, `"pvp"` (người với người) hoặc `"pvc"` (người với máy).
 - Trả về: Đối tượng `GameController`.
-- Chức năng:
-  - Khởi tạo bàn cờ và trạng thái ván chơi. `board_size` phải lớn hơn 0; `mode` phải là `"pvp"` hoặc `"pvc"`.
+- Chức năng: Khởi tạo bàn cờ và trạng thái ván chơi. `board_size` phải lớn hơn hoặc bằng `win_length`; `mode` phải là `"pvp"` hoặc `"pvc"`.
 
 **`controller/game_controller.py / GameController.configure_game(board_size, mode)`**:
 
 - Tham số: `board_size` là kích thước bàn cờ (số nguyên dương); `mode` là `"pvp"` hoặc `"pvc"`.
 - Trả về: Không có.
-- Chức năng: Cập nhật kích thước và chế độ chơi, sau đó khởi động lại ván.
+- Chức năng: Cập nhật kích thước và chế độ chơi, sau đó khởi động lại ván. `board_size` phải lớn hơn hoặc bằng `win_length`.
 
 **`controller/game_controller.py / GameController.handle_move(row, col)`**:
 
