@@ -67,6 +67,29 @@ class GameControllerTests(unittest.TestCase):
         self.assertFalse(controller.game_over)
         self.assertFalse(controller.is_draw)
 
+    def test_pvp_moves_alternate_without_calling_ai(self):
+        ai = FixedAI((1, 1))
+        controller = GameController(3, ai, win_length=3, mode="pvp")
+
+        self.assertTrue(controller.handle_move(0, 0))
+        self.assertEqual(controller.current_player, GameController.COMPUTER_PLAYER)
+        self.assertTrue(controller.handle_move(1, 1))
+        self.assertEqual(controller.current_player, GameController.HUMAN_PLAYER)
+        self.assertEqual(controller.board[0][0], GameController.HUMAN_PLAYER)
+        self.assertEqual(controller.board[1][1], GameController.COMPUTER_PLAYER)
+        self.assertEqual(ai.calls, 0)
+
+    def test_configure_game_resets_board_and_applies_settings(self):
+        controller = GameController(3, FixedAI((1, 1)), win_length=3)
+        controller.handle_human_move(0, 0)
+
+        controller.configure_game(5, "pvp")
+
+        self.assertEqual(controller.board_size, 5)
+        self.assertEqual(controller.mode, "pvp")
+        self.assertEqual(controller.board, [["-"] * 5 for _ in range(5)])
+        self.assertEqual(controller.current_player, GameController.HUMAN_PLAYER)
+
 
 if __name__ == "__main__":
     unittest.main()

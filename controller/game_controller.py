@@ -9,13 +9,14 @@ class GameController:
     COMPUTER_PLAYER = 2
     EMPTY_CELL = "-"
 
-    def __init__(self, board_size, ai_player, win_length=5):
+    def __init__(self, board_size, ai_player, win_length=5, mode="pvc"):
         if board_size <= 0:
             raise ValueError("board_size must be greater than zero")
 
         self.board_size = board_size
         self.ai_player = ai_player
         self.win_length = win_length
+        self.mode = self._validate_mode(mode)
         self.checker = Check(
             self.COMPUTER_PLAYER,
             self.HUMAN_PLAYER,
@@ -30,8 +31,48 @@ class GameController:
         self.is_draw = False
         self.restart_game()
 
+    @staticmethod
+    def _validate_mode(mode):
+        if mode not in ("pvp", "pvc"):
+            raise ValueError("mode must be 'pvp' or 'pvc'")
+        return mode
+
+    def configure_game(self, board_size, mode):
+        if board_size <= 0:
+            raise ValueError("board_size must be greater than zero")
+        mode = self._validate_mode(mode)
+        self.board_size = board_size
+        self.mode = mode
+        self.restart_game()
+
+    def handle_move(self, row, col):
+        if self.mode == "pvp":
+            if self.game_over:
+                return False
+            if not (0 <= row < self.board_size and 0 <= col < self.board_size):
+                return False
+            if self.board[row][col] != self.EMPTY_CELL:
+                return False
+
+            player = self.current_player
+            self.board[row][col] = player
+            self._update_game_state(player)
+            if not self.game_over:
+                self.current_player = (
+                    self.COMPUTER_PLAYER
+                    if player == self.HUMAN_PLAYER
+                    else self.HUMAN_PLAYER
+                )
+            return True
+
+        return self.handle_human_move(row, col)
+
     def handle_human_move(self, row, col):
-        if self.game_over or self.current_player != self.HUMAN_PLAYER:
+        if (
+            self.mode != "pvc"
+            or self.game_over
+            or self.current_player != self.HUMAN_PLAYER
+        ):
             return False
         if not (0 <= row < self.board_size and 0 <= col < self.board_size):
             return False

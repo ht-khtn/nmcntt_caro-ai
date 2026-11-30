@@ -13,10 +13,12 @@ from pathlib import Path
 import pygame
 
 class CaroApp:
-
     def __init__(self, controller):
-        
         self.controller = controller
+        self.app = App(controller)
+
+    def run(self):
+        self.app.run()
 
 # ===== MÀU, FONT, NỀN =====
 WIDTH, HEIGHT = 1100, 720
@@ -319,23 +321,39 @@ class PlayScreen(Screen):
         self.buttons.append(Button("Menu chính", (x, 590), (220, 58), lambda: app.go("intro")))
 
     def reset(self):
-        self.grid = [[""] * self.size for _ in range(self.size)]
-        self.turn = "X"
+        self.app.controller.restart_game()
+
+    @property
+    def grid(self):
+        board = self.app.controller.board
+        return [
+            [
+                "X" if cell == self.app.controller.HUMAN_PLAYER
+                else "O" if cell == self.app.controller.COMPUTER_PLAYER
+                else ""
+                for cell in row
+            ]
+            for row in board
+        ]
+
+    @property
+    def turn(self):
+        return (
+            "X"
+            if self.app.controller.current_player == self.app.controller.HUMAN_PLAYER
+            else "O"
+        )
 
     def handle(self, event):
         if super().handle(event):
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             cell = self.view.cell_at(event.pos)
-            if cell:
+            if cell is not None:
                 self.on_cell_click(*cell)
 
     def on_cell_click(self, row, col):
-        # TẠM THỜI: chỉ đặt quân luân phiên để thử giao diện.
-        # Bạn làm logic sẽ nối vào đây: kiểm tra thắng thua, cho máy đánh (pvc).
-        if not self.grid[row][col]:
-            self.grid[row][col] = self.turn
-            self.turn = "O" if self.turn == "X" else "X"
+        self.app.controller.handle_move(row, col)
 
     def draw(self, surface):
         super().draw(surface)
@@ -347,19 +365,29 @@ class PlayScreen(Screen):
         mode = "Người vs Người" if self.app.settings["mode"] == "pvp" else "Người vs Máy"
         text(surface, mode, 22, (900, 140), bold=True)
         text(surface, f"Bàn {self.size} x {self.size}", 18, (900, 178))
-        text(surface, "Lượt đi", 20, (900, 235))
-        draw_piece(surface, self.turn, (900, 297), 38)
+        controller = self.app.controller
+        if controller.game_over:
+            if controller.is_draw:
+                result = "Hòa!"
+            else:
+                winner = "X" if controller.winner == controller.HUMAN_PLAYER else "O"
+                result = f"{winner} chiến thắng!"
+            text(surface, result, 20, (900, 245), bold=True)
+        else:
+            text(surface, "Lượt đi", 20, (900, 235))
+            draw_piece(surface, self.turn, (900, 297), 38)
         self.draw_buttons(surface)
 
 
 # ===== CHẠY APP =====
 class App:
-    def __init__(self):
+    def __init__(self, controller):
         pygame.mixer.pre_init(44100, -16, 1, 512)
         pygame.init()
         pygame.display.set_caption("Caro Rừng Xanh")
         self.window = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
         self.clock = pygame.time.Clock()
+        self.controller = controller
         self.settings = {"mode": "pvp", "size": 15}
         self.sound_on = True
         self.running = True
@@ -383,6 +411,11 @@ class App:
             pygame.mixer.music.pause()
 
     def go(self, name):
+        if name == "play":
+            self.controller.configure_game(
+                self.settings["size"],
+                self.settings["mode"],
+            )
         self.screen = self.screens[name](self)
 
     def run(self):
@@ -396,7 +429,3 @@ class App:
             pygame.display.flip()
             self.clock.tick(60)
         pygame.quit()
-
-
-if __name__ == "__main__":
-    App().run()

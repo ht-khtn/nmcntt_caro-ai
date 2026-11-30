@@ -14,5 +14,8 @@ def main():
     )
     controller = GameController(BOARD_SIZE, ai_player, win_length=WIN_LENGTH)
     app = CaroApp(controller)
-
     app.run()
+
+
+if __name__ == "__main__":
+    main()
