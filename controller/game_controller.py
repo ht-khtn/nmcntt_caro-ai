@@ -10,12 +10,16 @@ from game import (
 
 
 class MoveChooser(Protocol):
+    """Mô tả giao diện tối thiểu mà bộ chọn nước đi của AI phải cung cấp."""
+
     def choose_move(
         self, board: list[list[str | int]]
     ) -> tuple[int, int] | None: ...
 
 
 class GameController:
+
+    """Điều phối lượt chơi, bàn cờ, luật thắng và lời gọi tới AI."""
 
     HUMAN_PLAYER = PLAYER_HUMAN
     COMPUTER_PLAYER = PLAYER_AI
@@ -66,14 +70,17 @@ class GameController:
         if mode == "pvc" and ai_player is None:
             raise ValueError("ai_player is required in 'pvc' mode")
 
-    def configure_game(self, board_size, mode):
+    def configure_game(self, board_size, mode, win_length=None):
         if board_size <= 0:
             raise ValueError("board_size must be greater than zero")
         mode = self._validate_mode(mode)
         self._validate_move_chooser(mode, self.ai_player)
-        self._validate_win_length(board_size, self.win_length)
+        if win_length is None:
+            win_length = self.win_length
+        self._validate_win_length(board_size, win_length)
         self.board_size = board_size
         self.mode = mode
+        self.win_length = win_length
         self.board_model = Board(board_size)
         self.restart_game()
 

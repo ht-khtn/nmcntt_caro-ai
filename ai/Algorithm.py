@@ -5,6 +5,7 @@ from game import DIRECTIONS, EMPTY, get_consecutive_cells, has_won, is_full
 
 class Count:
     def count_line(self, board, row, column, symbol, dr, dc):
+        """Dùng chung hàm dò chuỗi của luật chơi để tránh lặp lại cách quét ô."""
         return len(
             get_consecutive_cells(board, row, column, symbol, dr, dc)
         )
@@ -71,6 +72,7 @@ class Evaluate:
         return score
 
     def evaluate_board(self, board):
+        """Dùng luật thắng và kiểm tra bàn đầy đã được dùng chung trong module game."""
         if has_won(board, self.Computer, self.win_length):
             return 1000000
         if has_won(board, self.Player, self.win_length):

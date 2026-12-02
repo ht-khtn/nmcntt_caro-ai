@@ -31,7 +31,7 @@ class TestBoard(unittest.TestCase):
         self.assertEqual(board.grid[2][3], PLAYER_HUMAN)
         self.assertEqual(board.get_last_move(), (2, 3, PLAYER_HUMAN))
 
-        # Occupied or out-of-bounds moves are rejected
+        # Từ chối ô đã có quân và tọa độ nằm ngoài phạm vi của bàn cờ.
         self.assertFalse(board.is_valid_move(2, 3))
         self.assertFalse(board.place_move(2, 3, PLAYER_AI))
         self.assertFalse(board.place_move(-1, 0, PLAYER_AI))

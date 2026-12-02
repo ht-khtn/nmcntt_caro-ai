@@ -94,6 +94,15 @@ class GameControllerTests(unittest.TestCase):
         self.assertEqual(controller.board, [["-"] * 5 for _ in range(5)])
         self.assertEqual(controller.current_player, GameController.HUMAN_PLAYER)
 
+    def test_configure_game_can_update_win_length_for_selected_board(self):
+        controller = GameController(5, FixedAI((1, 1)), win_length=5)
+
+        controller.configure_game(3, "pvc", win_length=3)
+
+        self.assertEqual(controller.board_size, 3)
+        self.assertEqual(controller.win_length, 3)
+        self.assertEqual(controller.board, [["-"] * 3 for _ in range(3)])
+
     def test_win_length_must_fit_board_size(self):
         with self.assertRaises(ValueError):
             GameController(3, FixedAI((1, 1)))

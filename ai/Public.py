@@ -77,6 +77,8 @@ class Minimax:
             return worst_score
 
     def choose_move(self, board):
+        """Chọn một ô trống mà không làm thay đổi bàn cờ đầu vào."""
+        # AI sử dụng điều kiện thắng đã được truyền vào khi khởi tạo đối tượng.
         alpha = -float('inf')
         beta = float('inf')
         available_move = []
@@ -87,6 +89,7 @@ class Minimax:
         if not available_move:
             return None
 
+        # Chấm điểm từng ô trống bằng thuật toán tìm kiếm minimax.
         best_score = -10000000000000000
         best_move = None
         for move in available_move:

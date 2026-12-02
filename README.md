@@ -443,9 +443,9 @@ class CaroApp:
 **`ui/app.py / CaroApp.__init__(controller)`**:
 
 - Tham số:
-  - `controller`: Đối tượng `GameController` để UI điều phối và hiển thị trạng thái ván chơi.
+  - `controller`: Đối tượng `GameController` mà giao diện dùng để gửi nước đi và đọc trạng thái ván.
 - Chức năng:
-  - Khởi tạo ứng dụng giao diện Caro.
+  - Khởi tạo ứng dụng giao diện Caro. `main.py` tạo AI và controller, sau đó truyền controller vào `CaroApp`.
 
 **`ui/app.py / CaroApp.run()`**:
 
@@ -462,7 +462,7 @@ class CaroApp:
 ```python
 class GameController:
     __init__(board_size, ai_player, win_length=5, mode="pvc")
-    configure_game(board_size, mode)
+    configure_game(board_size, mode, win_length=None)
     handle_move(row, col)
     restart_game()
 ```
@@ -479,11 +479,11 @@ class GameController:
 - Trả về: Đối tượng `GameController`.
 - Chức năng: Khởi tạo bàn cờ và trạng thái ván chơi. `board_size` phải lớn hơn hoặc bằng `win_length`; `mode` phải là `"pvp"` hoặc `"pvc"`.
 
-**`controller/game_controller.py / GameController.configure_game(board_size, mode)`**:
+**`controller/game_controller.py / GameController.configure_game(board_size, mode, win_length=None)`**:
 
-- Tham số: `board_size` là kích thước bàn cờ (số nguyên dương); `mode` là `"pvp"` hoặc `"pvc"`.
+- Tham số: `board_size` là kích thước bàn cờ (số nguyên dương); `mode` là `"pvp"` hoặc `"pvc"`; `win_length` là số quân liên tiếp cần để thắng, nếu không truyền vào thì giữ nguyên giá trị hiện tại.
 - Trả về: Không có.
-- Chức năng: Cập nhật kích thước và chế độ chơi, sau đó khởi động lại ván. `board_size` phải lớn hơn hoặc bằng `win_length`.
+- Chức năng: Cập nhật kích thước bàn cờ, chế độ chơi và điều kiện thắng, sau đó khởi động lại ván. `board_size` phải lớn hơn hoặc bằng `win_length`.
 
 **`controller/game_controller.py / GameController.handle_move(row, col)`**:
 
@@ -497,4 +497,4 @@ class GameController:
 - Trả về: Không có.
 - Chức năng: Xóa các nước đi và đưa trạng thái ván về ban đầu.
 
-UI đọc trực tiếp các thuộc tính trạng thái công khai của controller: `board`, `current_player`, `winner`, `game_over`, `is_draw`, `HUMAN_PLAYER` và `COMPUTER_PLAYER`. Ô trống trên bàn cờ được biểu diễn bằng `"-"`.
+Giao diện gọi `handle_move()` để controller xử lý nước đi; ở chế độ `"pvc"`, controller tự gọi AI sau nước đi của người chơi. Tác vụ này chạy trên luồng nền để hoạt ảnh và cửa sổ vẫn phản hồi. Giao diện đọc các thuộc tính trạng thái công khai của controller gồm `board`, `current_player`, `winner`, `game_over`, `is_draw`, `HUMAN_PLAYER` và `COMPUTER_PLAYER`; giao diện không tự tạo bàn cờ hoặc kiểm tra luật thắng. Ô trống trên bàn cờ được biểu diễn bằng `"-"`.

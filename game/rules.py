@@ -10,7 +10,7 @@ def _collect_direction(
     dr: int,
     dc: int,
 ) -> list[tuple[int, int]]:
-    """Collect consecutive cells matching `player` starting adjacent to (row, col)."""
+    """Thu thập các ô liên tiếp cùng quân với người chơi theo hướng đã cho."""
     cells: list[tuple[int, int]] = []
     rows = len(board)
     cols = len(board[0]) if rows > 0 else 0
@@ -32,7 +32,7 @@ def get_consecutive_cells(
     dr: int,
     dc: int,
 ) -> list[tuple[int, int]]:
-    """Return consecutive cells matching `player`, starting at (row, col)."""
+    """Trả về chuỗi quân liên tiếp để luật chơi và AI cùng sử dụng khi kiểm tra."""
     rows = len(board)
     cols = len(board[0]) if rows > 0 else 0
     if not (0 <= row < rows and 0 <= col < cols) or board[row][col] != player:
@@ -48,7 +48,7 @@ def get_winning_cells(
     player: int,
     win_length: int = DEFAULT_WIN_LENGTH,
 ) -> list[tuple[int, int]]:
-    """Return the winning line of coordinates if the move at (row, col) wins, else []."""
+    """Trả về tọa độ chuỗi thắng nếu nước đi hợp lệ tạo đủ quân liên tiếp; nếu không, trả về danh sách rỗng."""
     rows = len(board)
     cols = len(board[0]) if rows > 0 else 0
     if not (0 <= row < rows and 0 <= col < cols) or board[row][col] != player:
@@ -69,7 +69,7 @@ def has_won(
     player: int,
     win_length: int = DEFAULT_WIN_LENGTH,
 ) -> bool:
-    """Return True if `player` has a winning line anywhere on the board."""
+    """Kiểm tra người chơi có chuỗi quân chiến thắng ở bất kỳ vị trí nào hay không."""
     for row in range(len(board)):
         for col in range(len(board[row])):
             if board[row][col] != player:
@@ -90,5 +90,5 @@ def check_win(
     player: int,
     win_length: int = DEFAULT_WIN_LENGTH,
 ) -> bool:
-    """Return True if the move by `player` at (row, col) forms >= `win_length` in a row."""
+    """Kiểm tra nước đi có tạo thành ít nhất ``win_length`` quân liên tiếp hay không."""
     return bool(get_winning_cells(board, row, col, player, win_length))
