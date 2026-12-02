@@ -9,12 +9,12 @@ DEFAULT_BOARD_SIZE = 15
 def is_full(
     grid: Sequence[Sequence[str | int]], empty_symbol: str = EMPTY
 ) -> bool:
-    """Return True if full; extracted from the former rules.check_draw helper."""
+    """Trả về ``True`` nếu mọi hàng đều không còn ô mang ký hiệu ô trống."""
     return all(empty_symbol not in row for row in grid)
 
 
 class Board:
-    """Manages the 2D Caro board state and move history."""
+    """Quản lý ma trận bàn cờ Caro cùng lịch sử các nước đã đánh."""
 
     def __init__(self, size: int = DEFAULT_BOARD_SIZE) -> None:
         if size <= 0:
@@ -24,15 +24,15 @@ class Board:
         self.move_history: list[tuple[int, int, int]] = []
 
     def is_within_bounds(self, row: int, col: int) -> bool:
-        """Return True if (row, col) is inside the board."""
+        """Kiểm tra tọa độ hàng và cột có nằm trong phạm vi bàn cờ hay không."""
         return 0 <= row < self.size and 0 <= col < self.size
 
     def is_valid_move(self, row: int, col: int) -> bool:
-        """Return True if (row, col) is in bounds and currently empty."""
+        """Kiểm tra tọa độ hợp lệ và ô tương ứng hiện vẫn đang trống."""
         return self.is_within_bounds(row, col) and self.grid[row][col] == EMPTY
 
     def place_move(self, row: int, col: int, player: int) -> bool:
-        """Place a piece for `player` at (row, col). Return False if invalid."""
+        """Đặt quân của người chơi vào ô trống; trả về ``False`` nếu không hợp lệ."""
         if not self.is_valid_move(row, col):
             return False
         self.grid[row][col] = player
@@ -40,7 +40,7 @@ class Board:
         return True
 
     def undo_move(self) -> tuple[int, int, int] | None:
-        """Revert and return the last move (row, col, player), or None if empty."""
+        """Gỡ nước đi cuối cùng và trả về ``(hàng, cột, người chơi)``; trả về ``None`` nếu chưa có nước đi."""
         if not self.move_history:
             return None
         row, col, player = self.move_history.pop()
@@ -48,18 +48,18 @@ class Board:
         return (row, col, player)
 
     def get_last_move(self) -> tuple[int, int, int] | None:
-        """Return the most recent move (row, col, player), or None if no moves."""
+        """Trả về ``(hàng, cột, người chơi)`` của nước gần nhất, hoặc ``None`` nếu lịch sử trống."""
         return self.move_history[-1] if self.move_history else None
 
     def is_full(self) -> bool:
-        """Return True if there are no empty cells left on the board."""
+        """Kiểm tra bàn cờ đã kín và không còn ô trống để đánh hay chưa."""
         return is_full(self.grid)
 
     def get_board(self) -> list[list[str | int]]:
-        """Return a shallow-copied 2D list of the current board state."""
+        """Trả về bản sao từng hàng để bên gọi không sửa trực tiếp bàn cờ gốc."""
         return [row[:] for row in self.grid]
 
     def reset(self) -> None:
-        """Clear the board and move history for a new game."""
+        """Xóa toàn bộ quân cờ và lịch sử nước đi để bắt đầu ván mới."""
         self.grid = [[EMPTY] * self.size for _ in range(self.size)]
         self.move_history.clear()

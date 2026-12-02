@@ -9,7 +9,7 @@ from game import has_won, is_full
 
 
 # ============================================================
-# COUNT TESTS
+# KIỂM THỬ ĐẾM CHUỖI QUÂN
 # ============================================================
 Board = list[list[int | str]]
 
@@ -96,7 +96,7 @@ class CountTests(unittest.TestCase):
 
 
 # ============================================================
-# CHECK TESTS
+# KIỂM THỬ CÁC QUY TẮC CỦA VÁN CỜ
 # ============================================================
 
 class GameRuleTests(unittest.TestCase):
@@ -193,7 +193,7 @@ class GameRuleTests(unittest.TestCase):
 
 
 # ============================================================
-# EVALUATE TESTS
+# KIỂM THỬ CÁCH ĐÁNH GIÁ THẾ CỜ
 # ============================================================
 
 class EvaluateTests(unittest.TestCase):
@@ -340,7 +340,7 @@ class EvaluateTests(unittest.TestCase):
 
 
 # ============================================================
-# MINIMAX TESTS
+# KIỂM THỬ THUẬT TOÁN MINIMAX
 # ============================================================
 
 class MinimaxTests(unittest.TestCase):
@@ -379,7 +379,7 @@ class MinimaxTests(unittest.TestCase):
         return winning_moves
 
     # --------------------------------------------------------
-    # Immediate winning moves - 3x3
+    # Kiểm tra AI có chọn nước thắng ngay trên bàn cờ 3 x 3.
     # --------------------------------------------------------
 
     def test_takes_immediate_win_in_all_four_directions(self):
@@ -445,7 +445,7 @@ class MinimaxTests(unittest.TestCase):
                 )
 
     # --------------------------------------------------------
-    # Blocking opponent - 3x3
+    # Kiểm tra AI có chặn được nước thắng ngay của đối thủ trên bàn 3 x 3.
     # --------------------------------------------------------
 
     def test_blocks_unique_immediate_threat_in_all_directions(self):
@@ -498,7 +498,7 @@ class MinimaxTests(unittest.TestCase):
                 )
 
     # --------------------------------------------------------
-    # Decision-making
+    # Kiểm tra khả năng lựa chọn nước đi giữa nhiều phương án.
     # --------------------------------------------------------
 
     def test_prioritizes_own_immediate_win_over_blocking(self):
@@ -597,7 +597,7 @@ class MinimaxTests(unittest.TestCase):
         )
 
     # --------------------------------------------------------
-    # 6x6 test helper - win_length = 5
+    # Tạo dữ liệu kiểm thử bàn cờ 6 x 6 với điều kiện thắng là 5 quân.
     # --------------------------------------------------------
 
     def make_6x6_case(self, line_player, direction):
@@ -669,7 +669,7 @@ class MinimaxTests(unittest.TestCase):
         )
 
     # --------------------------------------------------------
-    # 6x6: Immediate winning moves
+    # Kiểm tra nước thắng ngay trên bàn cờ 6 x 6.
     # --------------------------------------------------------
 
     def test_6x6_takes_immediate_win_in_all_four_directions(self):
@@ -701,7 +701,7 @@ class MinimaxTests(unittest.TestCase):
                 )
 
     # --------------------------------------------------------
-    # 6x6: Blocking opponent's winning moves
+    # Kiểm tra khả năng chặn nước thắng của đối thủ trên bàn 6 x 6.
     # --------------------------------------------------------
 
     def test_6x6_blocks_immediate_threat_in_all_four_directions(self):
