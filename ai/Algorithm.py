@@ -103,7 +103,7 @@ class Evaluate:
             return result
         computer_score = self.evaluate_position(board, self.Computer)
         player_score = self.evaluate_position(board, self.Player)
-        return computer_score - 1,1*player_score
+        return computer_score - player_score
 
     def evaluate_move(self, board, row, column, symbol):
         best_length = 0
