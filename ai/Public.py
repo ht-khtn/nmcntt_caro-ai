@@ -69,6 +69,7 @@ class Minimax:
             return worst_score
 
     def choose_move(self, board):
+        """Select a move; this replaces the former AI_choosen_minimax API."""
         alpha = -float('inf')
         beta = float('inf')
         available_move = []

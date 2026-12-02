@@ -32,7 +32,7 @@ def get_consecutive_cells(
     dr: int,
     dc: int,
 ) -> list[tuple[int, int]]:
-    """Return consecutive cells matching `player`, starting at (row, col)."""
+    """Return a line used by win checks and AI counting, replacing duplicate scans."""
     rows = len(board)
     cols = len(board[0]) if rows > 0 else 0
     if not (0 <= row < rows and 0 <= col < cols) or board[row][col] != player:

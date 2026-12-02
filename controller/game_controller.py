@@ -10,6 +10,8 @@ from game import (
 
 
 class MoveChooser(Protocol):
+    """AI interface replacing the controller's former AI_choosen_minimax call."""
+
     def choose_move(
         self, board: list[list[str | int]]
     ) -> tuple[int, int] | None: ...

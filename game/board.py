@@ -9,7 +9,7 @@ DEFAULT_BOARD_SIZE = 15
 def is_full(
     grid: Sequence[Sequence[str | int]], empty_symbol: str = EMPTY
 ) -> bool:
-    """Return True if the board has no empty cells."""
+    """Return True if full; extracted from the former rules.check_draw helper."""
     return all(empty_symbol not in row for row in grid)
 
 

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from game.board import EMPTY, PLAYER_AI, PLAYER_HUMAN, Board  # noqa: E402
 from game.rules import DEFAULT_WIN_LENGTH, check_win  # noqa: E402
 
-# Đổi giá trị của game sang ký hiệu để vẽ
+# Ánh xạ mã ô từ game/controller thành ký hiệu X/O để giao diện vẽ.
 SYMBOLS = {EMPTY: "", PLAYER_HUMAN: "X", PLAYER_AI: "O"}
 
 

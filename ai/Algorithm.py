@@ -5,6 +5,7 @@ from game import DIRECTIONS, EMPTY, get_consecutive_cells, has_won, is_full
 
 class Count:
     def count_line(self, board, row, column, symbol, dr, dc):
+        """Reuse the game rule helper instead of scanning the line separately."""
         return len(
             get_consecutive_cells(board, row, column, symbol, dr, dc)
         )
@@ -71,6 +72,7 @@ class Evaluate:
         return score
 
     def evaluate_board(self, board):
+        """Use shared rules instead of the former Check.check_win/check_full methods."""
         if has_won(board, self.Computer, self.win_length):
             return 1000000
         if has_won(board, self.Player, self.win_length):
