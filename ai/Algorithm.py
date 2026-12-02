@@ -70,7 +70,23 @@ class Evaluate:
                     )
                     score += 10 ** (line_length - 1) * (open_ends + 1)
         return score
+        
+    def get_line_score(self, length, open_ends):
+        scores = {
+            1: (10, 1),
+            2: (200, 50),
+            3: (5000, 500),
+            4: (100000, 10000)
+        }
 
+        if length >= self.win_length:
+            return 1000000
+
+        if length not in scores or open_ends == 0:
+            return 0
+
+        return scores[length][2-open_ends]
+    
     def evaluate_board(self, board):
         """Dùng luật thắng và kiểm tra bàn đầy đã được dùng chung trong module game."""
         if has_won(board, self.Computer, self.win_length):
@@ -87,7 +103,7 @@ class Evaluate:
             return result
         computer_score = self.evaluate_position(board, self.Computer)
         player_score = self.evaluate_position(board, self.Player)
-        return computer_score - player_score
+        return computer_score - 1,1*player_score
 
     def evaluate_move(self, board, row, column, symbol):
         best_length = 0
