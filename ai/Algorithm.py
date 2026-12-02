@@ -82,6 +82,9 @@ class Evaluate:
         return None
 
     def evaluate_heuristic(self, board):
+        result = self.evaluate_board(board)
+        if result is not None:
+            return result
         computer_score = self.evaluate_position(board, self.Computer)
         player_score = self.evaluate_position(board, self.Player)
         return computer_score - player_score
