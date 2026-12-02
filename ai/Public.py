@@ -15,7 +15,15 @@ class Minimax:
     def minimax(self, board, tree_depth, is_maximizing, alpha, beta):
         terminal_score = self.evaluator.evaluate_board(board)
         if terminal_score is not None:
+            
+            if terminal_score > 0:
+                return terminal_score - tree_depth
+        
+            if terminal_score < 0:
+                 return terminal_score + tree_depth
+        
             return terminal_score
+            
 
         max_depth = 1
         if len(board) * len(board[0]) >= 100:
