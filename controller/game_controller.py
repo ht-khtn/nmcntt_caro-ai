@@ -13,14 +13,14 @@ from game import (
 
 
 class MoveChooser(Protocol):
-    """Mô tả giao diện tối thiểu mà bộ chọn nước đi của AI phải cung cấp."""
+    """Mô tả phương thức tối thiểu mà bộ chọn nước đi của AI phải cung cấp."""
 
     def choose_move(
         self, board: list[list[str | int]]
     ) -> tuple[int, int] | None: ...
 
 
-@runtime_checkable
+@runtime_checkable #có thể kiểm tra lúc chương tình đang chạy -> optional
 class WinLengthConfigurable(Protocol):
     def configure_win_length(self, win_length: int) -> None: ...
 
