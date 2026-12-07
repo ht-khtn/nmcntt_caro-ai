@@ -1,5 +1,6 @@
 import unittest
 
+from ai.Public import Minimax
 from controller.game_controller import GameController
 
 
@@ -102,6 +103,19 @@ class GameControllerTests(unittest.TestCase):
         self.assertEqual(controller.board_size, 3)
         self.assertEqual(controller.win_length, 3)
         self.assertEqual(controller.board, [["-"] * 3 for _ in range(3)])
+
+    def test_configure_game_updates_minimax_win_length(self):
+        ai = Minimax(
+            GameController.COMPUTER_PLAYER,
+            GameController.HUMAN_PLAYER,
+            win_length=5,
+        )
+        controller = GameController(5, ai, win_length=5)
+
+        controller.configure_game(3, "pvc", win_length=3)
+
+        self.assertEqual(ai.win_length, 3)
+        self.assertEqual(ai.evaluator.win_length, 3)
 
     def test_win_length_must_fit_board_size(self):
         with self.assertRaises(ValueError):

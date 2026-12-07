@@ -12,6 +12,11 @@ class Minimax:
         self.win_length = win_length
         self.evaluator = Evaluate(Computer, Player, win_length)
 
+    # tui thêm cái này để controller lấy được win_length từ AI
+    def configure_win_length(self, win_length):
+        self.win_length = win_length
+        self.evaluator.win_length = win_length
+
     def minimax(self, board, tree_depth, is_maximizing, alpha, beta):
         terminal_score = self.evaluator.evaluate_board(board)
         if terminal_score is not None:

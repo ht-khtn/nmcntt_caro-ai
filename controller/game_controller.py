@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from game import (
     EMPTY,
@@ -15,6 +15,11 @@ class MoveChooser(Protocol):
     def choose_move(
         self, board: list[list[str | int]]
     ) -> tuple[int, int] | None: ...
+
+
+@runtime_checkable
+class WinLengthConfigurable(Protocol):
+    def configure_win_length(self, win_length: int) -> None: ...
 
 
 class GameController:
@@ -78,6 +83,8 @@ class GameController:
         if win_length is None:
             win_length = self.win_length
         self._validate_win_length(board_size, win_length)
+        if isinstance(self.ai_player, WinLengthConfigurable):
+            self.ai_player.configure_win_length(win_length)
         self.board_size = board_size
         self.mode = mode
         self.win_length = win_length
