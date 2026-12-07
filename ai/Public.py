@@ -15,25 +15,24 @@ class Minimax:
     def minimax(self, board, tree_depth, is_maximizing, alpha, beta):
         terminal_score = self.evaluator.evaluate_board(board)
         if terminal_score is not None:
-            
+
             if terminal_score > 0:
                 return terminal_score - tree_depth
-        
+
             if terminal_score < 0:
-                 return terminal_score + tree_depth
-        
+                return terminal_score + tree_depth
+
             return terminal_score
-            
 
         max_depth = 1
         if len(board) * len(board[0]) >= 100:
             max_depth = 2
         elif len(board) * len(board[0]) >= 64:
-            max_depth = 3
-        elif len(board) * len(board[0]) >= 36:
-            max_depth = 4
-        else:
             max_depth = 5
+        elif len(board) * len(board[0]) >= 36:
+            max_depth = 10
+        else:
+            max_depth = 50
 
         if tree_depth >= max_depth:
             return self.evaluator.evaluate_heuristic(board)
@@ -54,14 +53,14 @@ class Minimax:
                 )
                 if best_score < score:
                     best_score = score
-                alpha = max(best_score,alpha)
+                alpha = max(best_score, alpha)
 
                 if alpha >= beta:
                     break
             return best_score
 
         else:
-            worst_score =  float('inf')
+            worst_score = float('inf')
             for move in available_move:
                 copy_board = copy.deepcopy(board)
                 copy_board[move[0]][move[1]] = self.Player
@@ -70,7 +69,7 @@ class Minimax:
                 )
                 if worst_score > score:
                     worst_score = score
-                beta = min(worst_score,beta)
+                beta = min(worst_score, beta)
 
                 if alpha >= beta:
                     break
@@ -88,6 +87,11 @@ class Minimax:
                     available_move.append((row, col))
         if not available_move:
             return None
+
+        for symbol in (self.Computer, self.Player):
+            for move in available_move:
+                if self.evaluator.evaluate_move(board, move[0], move[1], symbol) >= 10**15:
+                    return move
 
         # Chấm điểm từng ô trống bằng thuật toán tìm kiếm minimax.
         best_score = -10000000000000000

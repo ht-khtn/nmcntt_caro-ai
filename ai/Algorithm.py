@@ -68,7 +68,7 @@ class Evaluate:
                     open_ends = self.counter.count_open_and_end(
                         board, row, col, symbol, dr, dc
                     )
-                    score += 10 ** (line_length - 1) * (open_ends + 1)
+                    score += self.get_line_score(line_length, open_ends)
         return score
         
     def get_line_score(self, length, open_ends):
@@ -119,7 +119,7 @@ class Evaluate:
             )
 
             if best_length < line_length or (
-                line_length == best_length and best_open_ends < open_ends
+                line_length == best_length and best_open_ends  < open_ends
             ):
                 best_length = line_length
                 best_open_ends = open_ends
