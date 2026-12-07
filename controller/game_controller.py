@@ -2,6 +2,7 @@ import ctypes
 from ctypes import wintypes
 from typing import Protocol, runtime_checkable
 
+from controller.game_storage import load_saved_game, save_game_state
 from game import (
     EMPTY,
     PLAYER_AI,
@@ -153,6 +154,14 @@ class GameController:
         self._update_game_state(row, col, self.COMPUTER_PLAYER)
         if not self.game_over:
             self.current_player = self.HUMAN_PLAYER
+
+    def save_game(self, file_path):
+        """Lưu cấu hình, bàn cờ và trạng thái ván hiện tại."""
+        save_game_state(self, file_path)
+
+    def load_game(self, file_path):
+        """Khôi phục ván từ tệp sau khi xác thực toàn bộ dữ liệu."""
+        load_saved_game(self, file_path)
 
     def restart_game(self):
         self.board_model.reset()
