@@ -1,3 +1,5 @@
+import ctypes
+from ctypes import wintypes
 from typing import Protocol, runtime_checkable
 
 from game import (
@@ -158,6 +160,26 @@ class GameController:
         self.winner = None
         self.game_over = False
         self.is_draw = False
+
+    # Đoạn code xử lý confirm trước khi thoát
+    @staticmethod
+    def confirm_exit():
+        message_box = ctypes.WinDLL("user32", use_last_error=True).MessageBoxW
+        message_box.argtypes = (
+            wintypes.HWND,
+            wintypes.LPCWSTR,
+            wintypes.LPCWSTR,
+            wintypes.UINT,
+        )
+        message_box.restype = ctypes.c_int
+        result = message_box(
+            None,
+            "Bạn có chắc muốn thoát trò chơi không?",
+            "Xác nhận thoát",
+            0x00000004 | 0x00000020 | 0x00000100,
+        )
+        return result == 6
+    #
 
     def _update_game_state(self, row, col, player):
         if check_win(self.board, row, col, player, self.win_length):

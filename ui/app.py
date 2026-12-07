@@ -612,7 +612,9 @@ class CaroApp:
             while self.running:
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT:
-                        self.running = False
+                        # tui thêm khúc này để có thể thoát
+                        if self.controller.confirm_exit():
+                            self.running = False
                     else:
                         self.screen.handle(event)
                 self.screen.draw(self.window)

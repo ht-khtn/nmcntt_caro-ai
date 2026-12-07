@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from ai.Public import Minimax
 from controller.game_controller import GameController
@@ -68,6 +69,18 @@ class GameControllerTests(unittest.TestCase):
         self.assertIsNone(controller.winner)
         self.assertFalse(controller.game_over)
         self.assertFalse(controller.is_draw)
+
+    @patch("controller.game_controller.ctypes.WinDLL", create=True)
+    def test_confirm_exit_returns_true_when_windows_dialog_is_accepted(self, load_dll):
+        load_dll.return_value.MessageBoxW.return_value = 6
+
+        self.assertTrue(GameController.confirm_exit())
+
+    @patch("controller.game_controller.ctypes.WinDLL", create=True)
+    def test_confirm_exit_returns_false_when_windows_dialog_is_cancelled(self, load_dll):
+        load_dll.return_value.MessageBoxW.return_value = 7
+
+        self.assertFalse(GameController.confirm_exit())
 
     def test_pvp_moves_alternate_without_calling_ai(self):
         controller = GameController(3, win_length=3, mode="pvp")
