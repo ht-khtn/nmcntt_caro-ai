@@ -1,5 +1,8 @@
-from typing import Protocol
+import ctypes
+from ctypes import wintypes
+from typing import Protocol, runtime_checkable
 
+from controller.game_storage import load_saved_game, save_game_state
 from game import (
     EMPTY,
     PLAYER_AI,
@@ -15,6 +18,11 @@ class MoveChooser(Protocol):
     def choose_move(
         self, board: list[list[str | int]]
     ) -> tuple[int, int] | None: ...
+
+
+@runtime_checkable
+class WinLengthConfigurable(Protocol):
+    def configure_win_length(self, win_length: int) -> None: ...
 
 
 class GameController:
@@ -78,6 +86,8 @@ class GameController:
         if win_length is None:
             win_length = self.win_length
         self._validate_win_length(board_size, win_length)
+        if isinstance(self.ai_player, WinLengthConfigurable):
+            self.ai_player.configure_win_length(win_length)
         self.board_size = board_size
         self.mode = mode
         self.win_length = win_length
@@ -145,12 +155,40 @@ class GameController:
         if not self.game_over:
             self.current_player = self.HUMAN_PLAYER
 
+    def save_game(self, file_path):
+        """Lưu cấu hình, bàn cờ và trạng thái ván hiện tại."""
+        save_game_state(self, file_path)
+
+    def load_game(self, file_path):
+        """Khôi phục ván từ tệp sau khi xác thực toàn bộ dữ liệu."""
+        load_saved_game(self, file_path)
+
     def restart_game(self):
         self.board_model.reset()
         self.current_player = self.HUMAN_PLAYER
         self.winner = None
         self.game_over = False
         self.is_draw = False
+
+    # Đoạn code xử lý confirm trước khi thoát
+    @staticmethod
+    def confirm_exit():
+        message_box = ctypes.WinDLL("user32", use_last_error=True).MessageBoxW
+        message_box.argtypes = (
+            wintypes.HWND,
+            wintypes.LPCWSTR,
+            wintypes.LPCWSTR,
+            wintypes.UINT,
+        )
+        message_box.restype = ctypes.c_int
+        result = message_box(
+            None,
+            "Bạn có chắc muốn thoát trò chơi không?",
+            "Xác nhận thoát",
+            0x00000004 | 0x00000020 | 0x00000100,
+        )
+        return result == 6
+    #
 
     def _update_game_state(self, row, col, player):
         if check_win(self.board, row, col, player, self.win_length):
