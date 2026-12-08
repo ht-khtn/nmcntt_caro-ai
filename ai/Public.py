@@ -49,8 +49,10 @@ class Minimax:
                     available_move.append((row, col))
 
         if is_maximizing:
+            symbol=self.Computer
+            ordered_moves = self.evaluator.order_moves(board, available_move, symbol)
             best_score = -float('inf')
-            for move in available_move:
+            for _,move in ordered_moves:
                 copy_board = copy.deepcopy(board)
                 copy_board[move[0]][move[1]] = self.Computer
                 score = self.minimax(
@@ -65,8 +67,10 @@ class Minimax:
             return best_score
 
         else:
+            symbol=self.Player
+            ordered_moves = self.evaluator.order_moves(board, available_move, symbol)
             worst_score = float('inf')
-            for move in available_move:
+            for _,move in ordered_moves:
                 copy_board = copy.deepcopy(board)
                 copy_board[move[0]][move[1]] = self.Player
                 score = self.minimax(
@@ -101,7 +105,8 @@ class Minimax:
         # Chấm điểm từng ô trống bằng thuật toán tìm kiếm minimax.
         best_score = -10000000000000000
         best_move = None
-        for move in available_move:
+        scored_moves = self.evaluator.order_moves(board,available_move,self.Computer)
+        for _,move in scored_moves:
             copy_board = copy.deepcopy(board)
             copy_board[move[0]][move[1]] = self.Computer
             score = self.minimax(copy_board, 1, False, alpha, beta)
