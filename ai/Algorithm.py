@@ -45,6 +45,15 @@ class Evaluate:
         self.win_length = win_length
         self.counter = Count()
 
+    def order_moves(self,board,available_moves,symbol):
+        scored_moves = []
+        for row, col in available_moves:
+            score=self.evaluate_move    (board,row,col,symbol)
+            scored_moves.append((score,(row,col)))
+        scored_moves.sort(key=lambda score_move: score_move[0],reverse=True)
+        return scored_moves
+        
+    #danh gia the co
     def evaluate_position(self, board, symbol):
         score = 0
         for row in range(len(board)):
@@ -104,7 +113,7 @@ class Evaluate:
         computer_score = self.evaluate_position(board, self.Computer)
         player_score = self.evaluate_position(board, self.Player)
         return computer_score - player_score
-
+    #tiem nang cua 1 buoc di
     def evaluate_move(self, board, row, column, symbol):
         best_length = 0
         best_open_ends = 0
@@ -126,3 +135,4 @@ class Evaluate:
         if best_length >= self.win_length:
             return 1000000000000000
         return (100 ** (best_length - 1)) * (best_open_ends + 1)
+    
