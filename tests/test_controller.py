@@ -73,14 +73,22 @@ class GameControllerTests(unittest.TestCase):
     @patch("controller.game_controller.ctypes.WinDLL", create=True)
     def test_confirm_exit_returns_true_when_windows_dialog_is_accepted(self, load_dll):
         load_dll.return_value.MessageBoxW.return_value = 6
+        controller = GameController(3, win_length=3, mode="pvp")
 
-        self.assertTrue(GameController.confirm_exit())
+        with patch.object(controller, "save_game") as save_game:
+            self.assertTrue(controller.confirm_exit())
+
+        save_game.assert_called_once_with(GameController.SAVE_FILE)
 
     @patch("controller.game_controller.ctypes.WinDLL", create=True)
     def test_confirm_exit_returns_false_when_windows_dialog_is_cancelled(self, load_dll):
         load_dll.return_value.MessageBoxW.return_value = 7
+        controller = GameController(3, win_length=3, mode="pvp")
 
-        self.assertFalse(GameController.confirm_exit())
+        with patch.object(controller, "save_game") as save_game:
+            self.assertFalse(controller.confirm_exit())
+
+        save_game.assert_not_called()
 
     def test_pvp_moves_alternate_without_calling_ai(self):
         controller = GameController(3, win_length=3, mode="pvp")
