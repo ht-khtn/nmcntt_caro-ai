@@ -566,7 +566,9 @@ class CaroApp:
         pygame.mixer.pre_init(44100, -16, 1, 512)
         pygame.init()
         pygame.display.set_caption("Caro Rừng Xanh")
-        self.window = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
+        self.window = pygame.display.set_mode(
+            (WIDTH, HEIGHT), pygame.SCALED | pygame.RESIZABLE
+        )
         self.clock = pygame.time.Clock()
         self.settings = {"mode": "pvp", "size": controller.board_size}
         self.ai_executor = ThreadPoolExecutor(
