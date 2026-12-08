@@ -1,5 +1,6 @@
 import ctypes
 from ctypes import wintypes
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from controller.game_storage import load_saved_game, save_game_state
@@ -32,6 +33,7 @@ class GameController:
     HUMAN_PLAYER = PLAYER_HUMAN
     COMPUTER_PLAYER = PLAYER_AI
     EMPTY_CELL = EMPTY
+    SAVE_FILE = Path(__file__).resolve().parent.parent / "saved_game.json"
 
     def __init__(
         self,
@@ -171,8 +173,7 @@ class GameController:
         self.is_draw = False
 
     # Đoạn code xử lý confirm trước khi thoát
-    @staticmethod
-    def confirm_exit():
+    def confirm_exit(self):
         message_box = ctypes.WinDLL("user32", use_last_error=True).MessageBoxW
         message_box.argtypes = (
             wintypes.HWND,
@@ -187,7 +188,11 @@ class GameController:
             "Xác nhận thoát",
             0x00000004 | 0x00000020 | 0x00000100,
         )
-        return result == 6
+        # auto-save khi thoát
+        if result != 6:
+            return False
+        self.save_game(self.SAVE_FILE)
+        return True
     #
 
     def _update_game_state(self, row, col, player):
