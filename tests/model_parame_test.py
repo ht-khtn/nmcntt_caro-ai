@@ -73,4 +73,3 @@ finally:
     # Trở về thư mục làm việc ban đầu
     os.chdir(original_dir)
 
-    print("\nDa khoi phuc model.json ban dau.")
