@@ -7,7 +7,7 @@ import main
 
 
 class MainTests(unittest.TestCase):
-    def run_main_with_save_file(self, save_exists):
+    def run_main_with_save_file(self, save_exists, resumed_game=False):
         with tempfile.TemporaryDirectory() as directory:
             save_file = Path(directory) / "saved_game.json"
             if save_exists:
@@ -15,6 +15,7 @@ class MainTests(unittest.TestCase):
 
             controller = Mock()
             controller.SAVE_FILE = save_file
+            controller.resume_game.return_value = resumed_game
             app = Mock()
 
             with (
@@ -26,17 +27,30 @@ class MainTests(unittest.TestCase):
 
             return controller, app
 
-    def test_existing_save_is_loaded_and_opens_game_screen(self):
-        controller, app = self.run_main_with_save_file(save_exists=True)
+    def test_active_save_is_resumed_and_opens_game_screen(self):
+        controller, app = self.run_main_with_save_file(
+            save_exists=True,
+            resumed_game=True,
+        )
 
-        controller.load_game.assert_called_once_with(controller.SAVE_FILE)
+        controller.resume_game.assert_called_once_with(controller.SAVE_FILE)
         app.go.assert_called_once_with("play")
+        app.run.assert_called_once_with()
+
+    def test_finished_save_does_not_open_game_screen(self):
+        controller, app = self.run_main_with_save_file(
+            save_exists=True,
+            resumed_game=False,
+        )
+
+        controller.resume_game.assert_called_once_with(controller.SAVE_FILE)
+        app.go.assert_not_called()
         app.run.assert_called_once_with()
 
     def test_missing_save_starts_on_intro_screen(self):
         controller, app = self.run_main_with_save_file(save_exists=False)
 
-        controller.load_game.assert_not_called()
+        controller.resume_game.assert_called_once_with(controller.SAVE_FILE)
         app.go.assert_not_called()
         app.run.assert_called_once_with()
 

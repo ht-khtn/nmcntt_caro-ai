@@ -13,12 +13,10 @@ def main():
         win_length=WIN_LENGTH,
     )
     controller = GameController(BOARD_SIZE, ai_player, win_length=WIN_LENGTH)
-    has_saved_game = controller.SAVE_FILE.exists()
-    if has_saved_game:
-        controller.load_game(controller.SAVE_FILE)
+    resumed_game = controller.resume_game(controller.SAVE_FILE)
 
     app = CaroApp(controller)
-    if has_saved_game:
+    if resumed_game:
         app.go("play")
     app.run()
 

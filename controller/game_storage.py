@@ -24,7 +24,7 @@ def save_game_state(controller, file_path):
     )
 
 
-def load_saved_game(controller, file_path):
+def load_saved_game(controller, file_path, *, active_only=False):
     """Khôi phục trạng thái ván từ tệp JSON đã được xác thực."""
     state = json.loads(Path(file_path).read_text(encoding="utf-8"))
     if (
@@ -131,6 +131,9 @@ def load_saved_game(controller, file_path):
     ):
         raise ValueError("Inconsistent game state in saved game")
 
+    if active_only and expected_game_over:
+        return False
+
     configure_win_length = getattr(controller.ai_player, "configure_win_length", None)
     if callable(configure_win_length):
         configure_win_length(win_length)
@@ -142,3 +145,4 @@ def load_saved_game(controller, file_path):
     controller.winner = winner
     controller.game_over = game_over
     controller.is_draw = is_draw
+    return True

@@ -165,6 +165,13 @@ class GameController:
         """Khôi phục ván từ tệp sau khi xác thực toàn bộ dữ liệu."""
         load_saved_game(self, file_path)
 
+    def resume_game(self, file_path):
+        """Tiếp tục ván nếu dữ liệu lưu hợp lệ và ván chưa kết thúc."""
+        try:
+            return load_saved_game(self, file_path, active_only=True)
+        except FileNotFoundError:
+            return False
+
     def restart_game(self):
         self.board_model.reset()
         self.current_player = self.HUMAN_PLAYER

@@ -1,4 +1,7 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from ai.Public import Minimax
@@ -69,6 +72,88 @@ class GameControllerTests(unittest.TestCase):
         self.assertIsNone(controller.winner)
         self.assertFalse(controller.game_over)
         self.assertFalse(controller.is_draw)
+
+    def test_resume_game_only_restores_an_active_game_and_is_repeatable(self):
+        source = GameController(3, win_length=3, mode="pvp")
+        source.handle_move(0, 0)
+        source.handle_move(1, 1)
+
+        with tempfile.TemporaryDirectory() as directory:
+            save_file = Path(directory) / "game.json"
+            source.save_game(save_file)
+            restored = GameController(3, win_length=3, mode="pvp")
+
+            self.assertTrue(restored.resume_game(save_file))
+            saved_board = [row[:] for row in restored.board]
+            saved_history = restored.board_model.move_history[:]
+            self.assertTrue(restored.resume_game(save_file))
+
+        self.assertEqual(restored.board, saved_board)
+        self.assertEqual(restored.board_model.move_history, saved_history)
+        self.assertFalse(restored.game_over)
+
+    def test_resume_game_skips_a_saved_winner_without_mutating_current_game(self):
+        source = GameController(3, win_length=3, mode="pvp")
+        for move in ((0, 0), (1, 0), (0, 1), (1, 1), (0, 2)):
+            source.handle_move(*move)
+
+        with tempfile.TemporaryDirectory() as directory:
+            save_file = Path(directory) / "game.json"
+            source.save_game(save_file)
+            target = GameController(3, win_length=3, mode="pvp")
+            board_before = [row[:] for row in target.board]
+
+            self.assertFalse(target.resume_game(save_file))
+
+        self.assertEqual(target.board, board_before)
+        self.assertEqual(target.board_model.move_history, [])
+        self.assertFalse(target.game_over)
+
+    def test_resume_game_skips_a_saved_draw(self):
+        source = GameController(3, win_length=3, mode="pvp")
+        draw_moves = (
+            (0, 0), (0, 1), (0, 2),
+            (1, 1), (1, 0), (1, 2),
+            (2, 1), (2, 0), (2, 2),
+        )
+        for move in draw_moves:
+            self.assertTrue(source.handle_move(*move))
+        self.assertTrue(source.is_draw)
+
+        with tempfile.TemporaryDirectory() as directory:
+            save_file = Path(directory) / "game.json"
+            source.save_game(save_file)
+            target = GameController(3, win_length=3, mode="pvp")
+
+            self.assertFalse(target.resume_game(save_file))
+
+        self.assertEqual(target.board_model.move_history, [])
+        self.assertFalse(target.game_over)
+
+    def test_resume_game_rejects_malformed_save_without_mutating_state(self):
+        controller = GameController(3, win_length=3, mode="pvp")
+        controller.handle_move(0, 0)
+        board_before = [row[:] for row in controller.board]
+
+        with tempfile.TemporaryDirectory() as directory:
+            save_file = Path(directory) / "game.json"
+            save_file.write_text("{", encoding="utf-8")
+
+            with self.assertRaises(json.JSONDecodeError):
+                controller.resume_game(save_file)
+
+        self.assertEqual(controller.board, board_before)
+        self.assertEqual(len(controller.board_model.move_history), 1)
+
+    def test_resume_game_returns_false_when_save_file_is_missing(self):
+        controller = GameController(3, win_length=3, mode="pvp")
+
+        with tempfile.TemporaryDirectory() as directory:
+            missing_file = Path(directory) / "missing.json"
+            self.assertFalse(controller.resume_game(missing_file))
+
+        self.assertEqual(controller.board_model.move_history, [])
+        self.assertFalse(controller.game_over)
 
     @patch("controller.game_controller.ctypes.WinDLL", create=True)
     def test_confirm_exit_returns_true_when_windows_dialog_is_accepted(self, load_dll):
