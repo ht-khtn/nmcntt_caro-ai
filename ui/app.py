@@ -607,6 +607,8 @@ class CaroApp:
         self.go("play")
 
     def go(self, name):
+        if isinstance(getattr(self, "screen", None), PlayScreen) and name != "play":
+            self.controller.clear_saved_game()
         self.screen = self.screens[name](self)
 
     def run(self):
@@ -615,7 +617,9 @@ class CaroApp:
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT:
                         # tui thêm khúc này để có thể thoát
-                        if self.controller.confirm_exit():
+                        if self.controller.confirm_exit(
+                            save_current_game=isinstance(self.screen, PlayScreen)
+                        ):
                             self.running = False
                     else:
                         self.screen.handle(event)

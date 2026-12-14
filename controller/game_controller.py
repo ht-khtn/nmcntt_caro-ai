@@ -161,6 +161,10 @@ class GameController:
         """Lưu cấu hình, bàn cờ và trạng thái ván hiện tại."""
         save_game_state(self, file_path)
 
+    def clear_saved_game(self):
+        """Xóa bản lưu hiện tại nếu tồn tại."""
+        self.SAVE_FILE.unlink(missing_ok=True)
+
     def load_game(self, file_path):
         """Khôi phục ván từ tệp sau khi xác thực toàn bộ dữ liệu."""
         load_saved_game(self, file_path)
@@ -180,7 +184,7 @@ class GameController:
         self.is_draw = False
 
     # Đoạn code xử lý confirm trước khi thoát
-    def confirm_exit(self):
+    def confirm_exit(self, save_current_game=True):
         message_box = ctypes.WinDLL("user32", use_last_error=True).MessageBoxW
         message_box.argtypes = (
             wintypes.HWND,
@@ -198,7 +202,10 @@ class GameController:
         # auto-save khi thoát
         if result != 6:
             return False
-        self.save_game(self.SAVE_FILE)
+        if save_current_game:
+            self.save_game(self.SAVE_FILE)
+        else:
+            self.clear_saved_game()
         return True
     #
 

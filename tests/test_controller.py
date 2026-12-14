@@ -155,6 +155,33 @@ class GameControllerTests(unittest.TestCase):
         self.assertEqual(controller.board_model.move_history, [])
         self.assertFalse(controller.game_over)
 
+    def test_clear_saved_game_removes_existing_file_and_is_repeatable(self):
+        controller = GameController(3, win_length=3, mode="pvp")
+
+        with tempfile.TemporaryDirectory() as directory:
+            save_file = Path(directory) / "game.json"
+            save_file.write_text("saved", encoding="utf-8")
+            controller.SAVE_FILE = save_file
+
+            controller.clear_saved_game()
+            controller.clear_saved_game()
+
+            self.assertFalse(save_file.exists())
+
+    @patch("controller.game_controller.ctypes.WinDLL", create=True)
+    def test_confirm_exit_from_menu_clears_save_instead_of_saving(self, load_dll):
+        load_dll.return_value.MessageBoxW.return_value = 6
+        controller = GameController(3, win_length=3, mode="pvp")
+
+        with (
+            patch.object(controller, "clear_saved_game") as clear_saved_game,
+            patch.object(controller, "save_game") as save_game,
+        ):
+            self.assertTrue(controller.confirm_exit(save_current_game=False))
+
+        clear_saved_game.assert_called_once_with()
+        save_game.assert_not_called()
+
     @patch("controller.game_controller.ctypes.WinDLL", create=True)
     def test_confirm_exit_returns_true_when_windows_dialog_is_accepted(self, load_dll):
         load_dll.return_value.MessageBoxW.return_value = 6

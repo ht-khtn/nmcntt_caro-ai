@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import main
+from ui.app import CaroApp, PlayScreen
 
 
 class MainTests(unittest.TestCase):
@@ -53,6 +54,17 @@ class MainTests(unittest.TestCase):
         controller.resume_game.assert_called_once_with(controller.SAVE_FILE)
         app.go.assert_not_called()
         app.run.assert_called_once_with()
+
+    def test_leaving_play_screen_clears_saved_game(self):
+        app = object.__new__(CaroApp)
+        app.controller = Mock()
+        app.screen = object.__new__(PlayScreen)
+        app.screens = {"intro": lambda _: "intro"}
+
+        app.go("intro")
+
+        app.controller.clear_saved_game.assert_called_once_with()
+        self.assertEqual(app.screen, "intro")
 
 
 if __name__ == "__main__":
