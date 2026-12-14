@@ -22,23 +22,15 @@ class Minimax:
     def record_game_state (self, board, symbol):
         vector = Vector_Eval.Vector(board, self.Computer, self.Player, self.win_length)
         features = vector.Vector_count()
-        self.game_states.append((features,symbol))
+        target = self.evaluator.evaluate_heuristic(board)
+        self.game_states.append((features, target))
     
     #day la func 2 cua ong se tra tham so vao winner va game_draw
     #voi winner la nguoi chien thang// game_draw la the co hoa
     #cai nay ong goi no khi nao ma game ket thuc thoi nhe
     def learn_from_game(self, winner, game_draw):
-        target = None
-        if game_draw:
-            target = 0
-        elif self.Computer == winner:
-            target = 1
-        elif self.Player == winner:
-            target = -1
-        else:
-            return None
-        for state,syms in self.game_states:
-            self.dataset.add_data(state, target)
+        for features, target in self.game_states:
+            self.dataset.add_data(features, target)
         self.dataset.save_to_file()
         self.model.comb(self.dataset.get_data())
         self.game_states.clear()
