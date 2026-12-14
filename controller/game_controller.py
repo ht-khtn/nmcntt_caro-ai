@@ -20,6 +20,10 @@ class MoveChooser(Protocol):
         self, board: list[list[str | int]]
     ) -> tuple[int, int] | None: ...
 
+    def record_game_state(self, board: list[list[str | int]], symbol: int) -> None: ...
+
+    def learn_from_game(self, winner: int | None, is_draw: bool) -> None: ...
+
 
 @runtime_checkable #có thể kiểm tra lúc chương tình đang chạy -> optional
 class WinLengthConfigurable(Protocol):
@@ -58,6 +62,7 @@ class GameController:
         self.winner = None
         self.game_over = False
         self.is_draw = False
+        self._result_notified = False
         self.restart_game()
 
     @property
@@ -125,6 +130,7 @@ class GameController:
         if not self.board_model.place_move(row, col, self.HUMAN_PLAYER):
             return False
 
+        self._record_ai_game_state(self.HUMAN_PLAYER)
         self._update_game_state(row, col, self.HUMAN_PLAYER)
         if not self.game_over:
             self.current_player = self.COMPUTER_PLAYER
@@ -137,8 +143,10 @@ class GameController:
         move = self.ai_player.choose_move(self.board)
         if move is None:
             if self.board_model.is_full():
+                self.winner = None
                 self.game_over = True
                 self.is_draw = True
+                self._notify_ai_game_end()
                 return
             raise RuntimeError("AI returned no move while empty cells remain")
 
@@ -153,9 +161,31 @@ class GameController:
         if not self.board_model.place_move(row, col, self.COMPUTER_PLAYER):
             raise RuntimeError(f"AI returned an illegal move: {move!r}")
 
+        self._record_ai_game_state(self.COMPUTER_PLAYER)
         self._update_game_state(row, col, self.COMPUTER_PLAYER)
         if not self.game_over:
             self.current_player = self.HUMAN_PLAYER
+
+    def _record_ai_game_state(self, symbol):
+        if self.mode != "pvc" or self.ai_player is None:
+            return
+        record_game_state = getattr(self.ai_player, "record_game_state", None)
+        if callable(record_game_state):
+            record_game_state(self.board, symbol)
+
+    def _notify_ai_game_end(self):
+        if (
+            self.mode != "pvc"
+            or self.ai_player is None
+            or not self.game_over
+            or self._result_notified
+        ):
+            return
+
+        learn_from_game = getattr(self.ai_player, "learn_from_game", None)
+        if callable(learn_from_game):
+            self._result_notified = True
+            learn_from_game(self.winner, self.is_draw)
 
     def save_game(self, file_path):
         """Lưu cấu hình, bàn cờ và trạng thái ván hiện tại."""
@@ -167,12 +197,17 @@ class GameController:
 
     def load_game(self, file_path):
         """Khôi phục ván từ tệp sau khi xác thực toàn bộ dữ liệu."""
-        load_saved_game(self, file_path)
+        restored = load_saved_game(self, file_path)
+        self._result_notified = False
+        return restored
 
     def resume_game(self, file_path):
         """Tiếp tục ván nếu dữ liệu lưu hợp lệ và ván chưa kết thúc."""
         try:
-            return load_saved_game(self, file_path, active_only=True)
+            restored = load_saved_game(self, file_path, active_only=True)
+            if restored:
+                self._result_notified = False
+            return restored
         except FileNotFoundError:
             return False
 
@@ -182,6 +217,7 @@ class GameController:
         self.winner = None
         self.game_over = False
         self.is_draw = False
+        self._result_notified = False
 
     # Đoạn code xử lý confirm trước khi thoát
     def confirm_exit(self, save_current_game=True):
@@ -216,3 +252,5 @@ class GameController:
         elif self.board_model.is_full():
             self.game_over = True
             self.is_draw = True
+        if self.game_over:
+            self._notify_ai_game_end()
