@@ -18,8 +18,8 @@ class linear_caro:
     def training(self,list_state,target):
         V=self.predict(list_state)
         for i in range (len(list_state)):
-            self.weight[i]=self.weight[i] + 0.00006767*(target - V)*list_state[i]
-        self.bias = self.bias + 0.00006767*(target - V)
+            self.weight[i]=self.weight[i] + 0.00000006767*(target - V)*list_state[i]
+        self.bias = self.bias + 0.00000006767*(target - V)
     
     def save_parameter(self):
         data = {
@@ -52,7 +52,7 @@ class linear_caro:
         if len(data) == 0:
             return
         loss_unchanged_count = 0
-        best_loss = float('inf')
+        best_loss = self.loss_calculate(data)
         best_weight = self.weight.copy()
         best_bias = self.bias
         for epoch in range(max_epo):
