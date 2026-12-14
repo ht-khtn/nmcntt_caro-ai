@@ -1,5 +1,6 @@
 import copy
-
+from .Dataset import dataset
+from .Vector_Eval import Vector
 from game import DIRECTIONS, EMPTY, get_consecutive_cells, has_won, is_full
 
 
@@ -136,3 +137,118 @@ class Evaluate:
             return 1000000000000000
         return (100 ** (best_length - 1)) * (best_open_ends + 1)
     
+#AI learning class
+class Teacher:
+    def __init__(self, Computer, Player, win_length):
+        self.Computer = Computer
+        self.Player = Player
+        self.win_length = win_length
+        self.evaluator = Evaluate(Computer, Player, win_length)
+        self.dataset = dataset("dataset.json")
+    def teacher_minimax(self, board, tree_depth, is_maximizing, alpha, beta):
+        terminal_score = self.evaluator.evaluate_board(board)
+        if terminal_score is not None:
+            if terminal_score > 0:
+                return terminal_score - tree_depth
+
+            if terminal_score < 0:
+                return terminal_score + tree_depth
+                    
+            return terminal_score
+                
+        vector = Vector(board, self.Computer, self.Player, self.win_length)
+        features = vector.Vector_count()
+        target = self.evaluator.evaluate_heuristic(board)
+        self.dataset.add_data(features, target)  # add data vao dataset
+    
+        max_depth = 1
+        if len(board) * len(board[0]) >= 100:
+            max_depth = 2
+        elif len(board) * len(board[0]) >= 64:
+            max_depth = 5
+        elif len(board) * len(board[0]) >= 36:
+            max_depth = 10
+        else:
+            max_depth = 50
+        if tree_depth >= max_depth:
+                    
+            return target
+        
+        available_move = []
+        for row in range(len(board)):
+            for col in range(len(board[0])):
+                if board[row][col] == EMPTY:
+                    available_move.append((row, col))
+        
+        if is_maximizing:
+            symbol=self.Computer
+            ordered_moves = self.evaluator.order_moves(board, available_move, symbol)
+            best_score = -float('inf')
+            for _,move in ordered_moves:
+                copy_board = copy.deepcopy(board)
+                copy_board[move[0]][move[1]] = self.Computer
+                score = self.teacher_minimax(
+                    copy_board, tree_depth + 1, False, alpha, beta
+                )
+                if best_score < score:
+                    best_score = score
+                    alpha = max(best_score, alpha)
+    
+                if alpha >= beta:
+                     break
+            return best_score
+        
+        else:
+            symbol=self.Player
+            ordered_moves = self.evaluator.order_moves(board, available_move, symbol)
+            worst_score = float('inf')
+            for _,move in ordered_moves:
+                copy_board = copy.deepcopy(board)
+                copy_board[move[0]][move[1]] = self.Player
+                score = self.teacher_minimax(
+                    copy_board, tree_depth + 1, True, alpha, beta
+                    )
+                if worst_score > score:
+                    worst_score = score
+                beta = min(worst_score, beta)
+    
+                if alpha >= beta:
+                    break
+            return worst_score
+        
+    def teacher_choose_move(self, board):
+            """Chọn một ô trống mà không làm thay đổi bàn cờ đầu vào."""
+            # AI sử dụng điều kiện thắng đã được truyền vào khi khởi tạo đối tượng.
+            alpha = -float('inf')
+            beta = float('inf')
+            available_move = []
+            for row in range(len(board)):
+                for col in range(len(board[0])):
+                    if board[row][col] == EMPTY:
+                        available_move.append((row, col))
+            if not available_move:
+                return None
+    
+            for symbol in (self.Computer, self.Player):
+                for move in available_move:
+                    if self.evaluator.evaluate_move(board, move[0], move[1], symbol) >= 10**15:
+                        return move
+    
+            # Chấm điểm từng ô trống bằng thuật toán tìm kiếm minimax.
+            best_score = -10000000000000000
+            best_move = None
+            scored_moves = self.evaluator.order_moves(board,available_move,self.Computer)
+            for _,move in scored_moves:
+                copy_board = copy.deepcopy(board)
+                copy_board[move[0]][move[1]] = self.Computer
+                score = self.teacher_minimax(copy_board, 1, False, alpha, beta)
+                if best_score < score:
+                    best_score = score
+                    best_move = move
+                alpha = max(alpha, best_score)
+            self.dataset.save_to_file()
+            return best_move
+
+
+
+
