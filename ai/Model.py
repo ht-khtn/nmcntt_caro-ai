@@ -1,10 +1,11 @@
 #cai nay chi la mo hinh hoi quy tuyen tinh thoi nen con hoi ga :(((
 import json
-
+from pathlib import Path
 class linear_caro:
     def __init__(self):
         self.bias=0
         self.weight=[0]*12
+        self.model_path = Path(__file__).resolve().with_name("model.json")
         self.load_parameter()
     
     def predict(self,list_state):
@@ -25,12 +26,12 @@ class linear_caro:
             "weight":self.weight,
             "bias":self.bias
         }
-        with open("model.json", "w") as file:
+        with self.model_path.open("w", encoding="utf-8") as file:
             json.dump(data,file)
     
     def load_parameter(self):
         try:
-            with open("model.json", "r") as file:
+            with self.model_path.open("r", encoding="utf-8") as file:
                 data = json.load(file)
                 self.weight = data["weight"]
                 self.bias   = data["bias"]
