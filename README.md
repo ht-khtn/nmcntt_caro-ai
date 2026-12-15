@@ -105,6 +105,12 @@ Chạy toàn bộ kiểm thử:
 python -m unittest discover -s tests -v
 ```
 
+Build dự án:
+
+```bash
+python -m PyInstaller --clean --noconfirm --onefile --windowed --name CaroAI main.py
+```
+
 ## 6. Quy tắc với Git
 
 ### 6.1. Quy tắc commit
