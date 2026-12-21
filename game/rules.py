@@ -90,5 +90,25 @@ def check_win(
     player: int,
     win_length: int = DEFAULT_WIN_LENGTH,
 ) -> bool:
-    """Kiểm tra nước đi có tạo thành ít nhất ``win_length`` quân liên tiếp hay không."""
-    return bool(get_winning_cells(board, row, col, player, win_length))
+    """Kiểm tra nước đi có tạo chuỗi thắng bằng cửa sổ trượt quanh điểm đặt."""
+    rows = len(board)
+    cols = len(board[0]) if rows > 0 else 0
+    if win_length <= 0 or not (0 <= row < rows and 0 <= col < cols):
+        return False
+    if board[row][col] != player:
+        return False
+
+    span = win_length - 1
+    for dr, dc in DIRECTIONS:
+        streak = 0
+        for step in range(-span, span + 1):
+            r = row + step * dr
+            c = col + step * dc
+            if 0 <= r < rows and 0 <= c < cols and board[r][c] == player:
+                streak += 1
+                if streak >= win_length:
+                    return True
+            else:
+                streak = 0
+
+    return False
