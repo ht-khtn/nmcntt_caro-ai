@@ -156,22 +156,18 @@ class Teacher:
                     
             return terminal_score
                 
-        vector = Vector(board, self.Computer, self.Player, self.win_length)
-        features = vector.Vector_count()
-        target = self.evaluator.evaluate_heuristic(board)
-        self.dataset.add_data(features, target)  # add data vao dataset
     
         max_depth = 1
         if len(board) * len(board[0]) >= 100:
-            max_depth = 2
+            max_depth = 3
         elif len(board) * len(board[0]) >= 64:
-            max_depth = 5
+            max_depth = 4
         elif len(board) * len(board[0]) >= 36:
             max_depth = 10
         else:
             max_depth = 50
         if tree_depth >= max_depth:
-                    
+            target = self.evaluator.evaluate_heuristic(board)        
             return target
         
         available_move = []
@@ -246,9 +242,24 @@ class Teacher:
                     best_score = score
                     best_move = move
                 alpha = max(alpha, best_score)
-            self.dataset.save_to_file()
             return best_move
 
+    def teacher_state_val(self,board, next_player):
+        is_maximizing = (next_player== self.Computer)
+        alpha = -float('inf')
+        beta = float('inf')
+        score = self.teacher_minimax(board, 1, is_maximizing, alpha, beta)
+        return score
+    def data_gen(self, game_state):
+        for board, next_player in game_state:
+            vector= Vector(board, self.Computer, self.Player, self.win_length)
+            features = vector.Vector_count()
+            target = self.teacher_state_val(board, next_player)
+            self.dataset.add_data(features, target)
+        self.dataset.save_to_file()
 
+            
+
+    
 
 
