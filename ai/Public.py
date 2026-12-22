@@ -65,8 +65,9 @@ class Minimax:
             max_depth = 50
         if tree_depth >= max_depth:
             vector = Vector_Eval.Vector(board, self.Computer, self.Player, self.win_length)
-            features = vector.Vector_count()
-            return self.model.predict(features) #self.evaluator.evaluate_heuristic(board)
+            # features = vector.Vector_count()
+            # return self.model.predict(features)
+            return self.evaluator.evaluate_heuristic(board)
 
         available_move = []
         for row in range(len(board)):
