@@ -14,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import pygame
-
+from game import Board, check_win 
 from game import EMPTY, PLAYER_AI, PLAYER_HUMAN, DEFAULT_WIN_LENGTH
 
 # Controller và AI lưu quân bằng số; giao diện chỉ chuyển các giá trị đó
@@ -35,7 +35,7 @@ GREEN = (74, 124, 52)
 GREEN_LIGHT = (126, 240, 110)
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=128)
 def font(size, bold=False):
     # Ưu tiên các phông chữ phổ biến trên Windows và Linux để hiển thị tiếng Việt.
     return pygame.font.SysFont("segoeui,arial,dejavusans", size, bold=bold)
@@ -59,7 +59,7 @@ def _leaf(surface, rng, x, y, size, color):
 
 
 @lru_cache(maxsize=1)
-def background():
+def base_background():
     """Dùng ảnh nền đặt cạnh tệp giao diện nếu có; nếu không, tự vẽ cảnh rừng."""
     for name in ("background.png", "background.jpg"):
         path = HERE / name
@@ -99,6 +99,20 @@ def background():
         pygame.draw.circle(bg, (250, 215, 90), (x, y), 1)
     return bg
 
+_bg_cache = {}
+
+
+def background(w, h):
+    """Phong nen phu kin cua so (cover), giu ti le, cat phan thua. Chi tinh lai khi doi kich thuoc."""
+    if _bg_cache.get("size") != (w, h):
+        base = base_background()
+        k = max(w / WIDTH, h / HEIGHT)
+        scaled = pygame.transform.smoothscale(base, (int(WIDTH * k) + 1, int(HEIGHT * k) + 1))
+        bg = pygame.Surface((w, h))
+        bg.blit(scaled, scaled.get_rect(center=(w // 2, h // 2)))
+        _bg_cache["size"] = (w, h)
+        _bg_cache["img"] = bg
+    return _bg_cache["img"]
 
 def panel(surface, rect, color=(60, 40, 24), alpha=215, radius=22):
     layer = pygame.Surface(rect.size, pygame.SRCALPHA)
@@ -150,38 +164,40 @@ def make_ambience():
 
 
 # ===== HIỆU ỨNG TRANG TRÍ: PHÁO HOA, MƯA VÀ ROBOT =====
-
-
-def draw_fireworks(surface, ms):
+DEMO = False
+def draw_fireworks(surface, ms, w, h):
+    u = min(w / WIDTH, h / HEIGHT)
     colors = [(255, 214, 80), (255, 110, 130), (110, 220, 255), (150, 255, 130), (220, 150, 255)]
-    layer = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-    for slot in range(5):  # Tạo năm chùm pháo nổ so le để hiệu ứng liên tục hơn.
+    layer = pygame.Surface((w, h), pygame.SRCALPHA)
+    for slot in range(5):  # 5 chum phao no lech nhip nhau
         shifted = ms + slot * 320
         round_no, age = shifted // 1600, (shifted % 1600) / 1600
         rng = random.Random(round_no * 10 + slot)
-        x = rng.choice([rng.randint(70, 340), rng.randint(760, 1030)])
-        y = rng.randint(90, 460)
+        x = rng.choice([rng.randint(int(w * 0.06), int(w * 0.31)),
+                        rng.randint(int(w * 0.69), int(w * 0.94))])
+        y = rng.randint(int(h * 0.12), int(h * 0.64))
         color = rng.choice(colors)
-        spread = 150 * (1 - (1 - age) ** 3)
+        spread = 150 * u * (1 - (1 - age) ** 3)
         alpha = int(255 * (1 - age))
         for i in range(36):
             angle = 2 * math.pi * i / 36
             reach = spread * (1 if i % 2 else 0.65)
             px = x + math.cos(angle) * reach
-            py = y + math.sin(angle) * reach + 60 * age * age  # Làm tia pháo rơi xuống theo thời gian.
+            py = y + math.sin(angle) * reach + 60 * u * age * age  # roi dan xuong
             tail = (x + (px - x) * 0.82, y + (py - y) * 0.82)
-            pygame.draw.line(layer, (*color, alpha // 2), tail, (px, py), 2)
-            pygame.draw.circle(layer, (*color, alpha), (px, py), 3)
+            pygame.draw.line(layer, (*color, alpha // 2), tail, (px, py), max(1, int(2 * u)))
+            pygame.draw.circle(layer, (*color, alpha), (px, py), max(2, int(3 * u)))
     surface.blit(layer, (0, 0))
 
 
-def draw_rain(surface, ms):
+def draw_rain(surface, ms, w, h):
+    u = min(w / WIDTH, h / HEIGHT)
     rng = random.Random(5)
-    for _ in range(130):
-        x = rng.randrange(WIDTH + 100)
+    for _ in range(int(130 * w * h / (WIDTH * HEIGHT))):  # cua so lon thi nhieu hat mua hon
+        x = rng.randrange(w + 100)
         speed = rng.uniform(0.35, 0.65)
-        y = (rng.randrange(HEIGHT) + ms * speed) % HEIGHT
-        pygame.draw.line(surface, (150, 185, 225), (x, y), (x - 5, y + 18), 2)
+        y = (rng.randrange(h) + ms * speed * u) % h
+        pygame.draw.line(surface, (150, 185, 225), (x, y), (x - 5 * u, y + 18 * u), max(1, int(2 * u)))
 
 
 def draw_cloud(surface, center):
@@ -215,6 +231,13 @@ def draw_robot(surface, center, ms):
         lift = max(0, math.sin(ms / 180 - i * 1.1)) * 7
         pygame.draw.circle(surface, CREAM, (x + 58 + i * 16, int(y - 34 - i * 10 - lift)), 4 + i * 2)
 
+def draw_sprite(surface, fn, center, u, box, *args):
+    """Ve sprite (robot, may) len surface nho box x box, roi phong theo u va dan vao center."""
+    small = pygame.Surface((box, box), pygame.SRCALPHA)
+    fn(small, (box // 2, box // 2), *args)
+    size = max(1, int(box * u))
+    big = pygame.transform.smoothscale(small, (size, size))
+    surface.blit(big, big.get_rect(center=center))
 
 # ===== NÚT ĐIỀU KHIỂN =====
 class Button:
@@ -249,25 +272,30 @@ class Button:
 
 # ===== HIỂN THỊ BÀN CỜ =====
 class BoardView:
-    def __init__(self, size, center, max_side=560):
+    def __init__(self, size, center, u=1.0, max_side=560):
         self.size = size
-        self.cell = min(max_side // size, 120)  # Giảm kích thước ô khi bàn cờ lớn để vừa khung hiển thị.
+        self.u = u
+        # o tu co theo co ban va theo he so phong u
+        self.cell = max(4, min(int(max_side * u) // size, int(120 * u)))
         side = self.cell * size
         self.rect = pygame.Rect(0, 0, side, side)
         self.rect.center = center
-        self.wood = self._make_wood(self.rect.inflate(44, 44).size)
+        pad = int(22 * u)
+        self.wood = self._make_wood(self.rect.inflate(2 * pad, 2 * pad).size)
 
     def _make_wood(self, size):
+        u = self.u
+        radius = max(6, int(34 * u))
         rng = random.Random(3)
         wood = pygame.Surface(size, pygame.SRCALPHA)
         wood.fill(WOOD)
         cx, cy = size[0] // 2, size[1] // 2
-        for r in range(12, size[0], 17):  # Vẽ các vòng cung mảnh để mô phỏng vân gỗ.
-            pygame.draw.circle(wood, (188, 140, 88), (cx + rng.randint(-3, 3), cy), r, 2)
+        for r in range(max(4, int(12 * u)), size[0], max(4, int(17 * u))):  # van go
+            pygame.draw.circle(wood, (188, 140, 88), (cx + rng.randint(-3, 3), cy), r, max(1, int(2 * u)))
         mask = pygame.Surface(size, pygame.SRCALPHA)
-        pygame.draw.rect(mask, (255, 255, 255), mask.get_rect(), border_radius=34)
+        pygame.draw.rect(mask, (255, 255, 255), mask.get_rect(), border_radius=radius)
         wood.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
-        pygame.draw.rect(wood, BARK, wood.get_rect(), 9, border_radius=34)
+        pygame.draw.rect(wood, BARK, wood.get_rect(), max(2, int(9 * u)), border_radius=radius)
         return wood
 
     def cell_at(self, pos):
@@ -280,16 +308,19 @@ class BoardView:
                            self.cell, self.cell)
 
     def draw(self, surface, grid, hover=None):
+        u = self.u
+        line_w = max(1, int(2 * u))
         outer = self.wood.get_rect(center=self.rect.center)
-        pygame.draw.rect(surface, (25, 35, 15), outer.move(0, 10), border_radius=34)
+        pygame.draw.rect(surface, (25, 35, 15), outer.move(0, int(10 * u)),
+                         border_radius=max(6, int(34 * u)))
         surface.blit(self.wood, outer)
         if hover:
             pygame.draw.rect(surface, (236, 205, 148), self.cell_rect(*hover))
         for i in range(self.size + 1):
             offset = i * self.cell
             x, y = self.rect.x + offset, self.rect.y + offset
-            pygame.draw.line(surface, WOOD_DARK, (x, self.rect.top), (x, self.rect.bottom), 2)
-            pygame.draw.line(surface, WOOD_DARK, (self.rect.left, y), (self.rect.right, y), 2)
+            pygame.draw.line(surface, WOOD_DARK, (x, self.rect.top), (x, self.rect.bottom), line_w)
+            pygame.draw.line(surface, WOOD_DARK, (self.rect.left, y), (self.rect.right, y), line_w)
         for row in range(self.size):
             for col in range(self.size):
                 if grid[row][col]:
@@ -319,8 +350,34 @@ CX = WIDTH // 2
 class Screen:
     def __init__(self, app):
         self.app = app
-        self.buttons = [Button("", (WIDTH - 100, 42), (150, 42),
-                               app.toggle_sound, font_size=16)]
+        self.layout(app.w, app.h)
+
+    def layout(self, w, h):
+        """Tinh lai moi kich thuoc theo cua so. Goi luc khoi tao va moi khi resize."""
+        self.w, self.h = w, h
+        self.u = max(0.35, min(w / WIDTH, h / HEIGHT))  # he so phong to, khong cho nho qua
+        self.cx, self.cy = w // 2, h // 2
+        # nut am thanh luon dinh o goc phai tren cua so that
+        self.buttons = [Button("", (w - self.px(100), self.px(42)), self.sz(150, 42),
+                               self.app.toggle_sound, font_size=self.px(16))]
+        self.build()
+
+    def build(self):
+        """Lop con ghi de de tao them nut."""
+
+    # --- Ham doi toa do thiet ke (1100x720) sang pixel that ---
+    def px(self, v):
+        return max(1, int(v * self.u))
+
+    def sz(self, w, h):
+        return (self.px(w), self.px(h))
+
+    def P(self, x, y):
+        return (int(self.cx + (x - WIDTH / 2) * self.u), int(self.cy + (y - HEIGHT / 2) * self.u))
+
+    def R(self, x, y, w, h):
+        """Hinh chu nhat: (x, y) la goc trai tren theo toa do thiet ke."""
+        return pygame.Rect(*self.P(x, y), self.px(w), self.px(h))
 
     def handle(self, event):
         for button in self.buttons:
@@ -329,232 +386,215 @@ class Screen:
         return False
 
     def draw(self, surface):
-        surface.blit(background(), (0, 0))
+        surface.blit(background(self.w, self.h), (0, 0))
 
     def draw_buttons(self, surface):
-        self.buttons[0].label = "Âm thanh: " + ("bật" if self.app.sound_on else "tắt")
+        self.buttons[0].label = "Sound: " + ("on" if self.app.sound_on else "off")
         for button in self.buttons:
             button.draw(surface)
 
-
 class IntroScreen(Screen):
-    def __init__(self, app):
-        super().__init__(app)
-        self.buttons.append(Button("BẮT ĐẦU", (CX, 560), (280, 76),
-                                   lambda: app.go("settings"), font_size=30))
+    def build(self):
+        self.buttons.append(Button("START", self.P(CX, 560), self.sz(280, 76),
+                                   lambda: self.app.go("settings"), font_size=self.px(30)))
 
     def draw(self, surface):
         super().draw(surface)
-        panel(surface, pygame.Rect(CX - 330, 105, 660, 370), alpha=185)
-        text(surface, "CARO RỪNG XANH", 52, (CX, 180), bold=True)
-        text(surface, "Đặt quân giữa tiếng chim và lá", 22, (CX, 240))
-        bob = math.sin(pygame.time.get_ticks() / 500) * 8  # Làm hai quân cờ nhấp nhô nhẹ trên màn hình giới thiệu.
-        draw_piece(surface, "X", (CX - 80, int(360 + bob)), 58)
-        draw_piece(surface, "O", (CX + 80, int(360 - bob)), 58)
+        P, px = self.P, self.px
+        panel(surface, self.R(CX - 330, 105, 660, 370), alpha=185)
+        text(surface, "GREEN FOREST CARO", px(52), P(CX, 180), bold=True)
+        text(surface, "Place your pieces among the birds and leaves", px(22), P(CX, 240))
+        bob = math.sin(pygame.time.get_ticks() / 500) * 8  # quan co nhap nho
+        draw_piece(surface, "X", P(CX - 80, 360 + bob), px(58))
+        draw_piece(surface, "O", P(CX + 80, 360 - bob), px(58))
         self.draw_buttons(surface)
 
 
 class SettingsScreen(Screen):
-    def __init__(self, app):
-        super().__init__(app)
-        s = app.settings
-        for x, key, label in ((CX - 135, "pvp", "Người vs Người"), (CX + 135, "pvc", "Người vs Máy")):
-            self.buttons.append(Button(label, (x, 265), (250, 70),
+    def build(self):
+        s = self.app.settings
+        fs = self.px(22)
+        for x, key, label in ((CX - 135, "pvp", "Player vs Player"), (CX + 135, "pvc", "Player vs Computer")):
+            self.buttons.append(Button(label, self.P(x, 265), self.sz(250, 70),
                                        lambda k=key: s.update(mode=k),
-                                       lambda k=key: s["mode"] == k))
+                                       lambda k=key: s["mode"] == k, font_size=fs))
         for x, n in ((CX - 180, 3), (CX, 10), (CX + 180, 15)):
-            self.buttons.append(Button(f"{n} x {n}", (x, 420), (150, 70),
+            self.buttons.append(Button(f"{n} x {n}", self.P(x, 420), self.sz(150, 70),
                                        lambda v=n: s.update(size=v),
-                                       lambda v=n: s["size"] == v))
-        self.buttons.append(Button("Quay lại", (CX - 130, 560), (220, 64), lambda: app.go("intro")))
-        self.buttons.append(
-            Button("Chơi", (CX + 130, 560), (220, 64), app.start_game)
-        )
+                                       lambda v=n: s["size"] == v, font_size=fs))
+        self.buttons.append(Button("Back", self.P(CX - 130, 560), self.sz(220, 64),
+                                   lambda: self.app.go("intro"), font_size=fs))
+        self.buttons.append(Button("Play", self.P(CX + 130, 560), self.sz(220, 64),
+                                   lambda: self.app.go("play"), font_size=fs))
 
     def draw(self, surface):
         super().draw(surface)
-        panel(surface, pygame.Rect(CX - 330, 90, 660, 530))
-        text(surface, "CÀI ĐẶT", 40, (CX, 145), bold=True)
-        text(surface, "Chế độ chơi", 22, (CX, 205))
-        text(surface, "Cỡ bàn cờ", 22, (CX, 360))
+        P, px = self.P, self.px
+        panel(surface, self.R(CX - 330, 90, 660, 530))
+        text(surface, "SETTINGS", px(40), P(CX, 145), bold=True)
+        text(surface, "Game mode", px(22), P(CX, 205))
+        text(surface, "Board size", px(22), P(CX, 360))
         self.draw_buttons(surface)
 
 
 class PlayScreen(Screen):
     def __init__(self, app):
-        super().__init__(app)
-        self.controller = app.controller
-        self.size = self.controller.board_size
-        self.view = BoardView(self.size, (390, HEIGHT // 2))
-        self.win_length = self.controller.win_length
-        self.thinking = False
-        self.ai_future: Future[bool] | None = None
-        self.result = None
-        self.result_started = 0
-        self.popup_buttons = []
+        self.size = app.settings["size"]
+        self.board = Board(self.size)
+        # Ban 3x3 can 3 quan lien, ban lon theo luat mac dinh (5 quan)
+        self.win_length = min(self.size, DEFAULT_WIN_LENGTH)
+        self.reset()
+        super().__init__(app)  # se goi layout() -> build()
+
+    def build(self):
+        # ban co va nut duoc tao lai moi lan resize, du lieu van co (self.board) giu nguyen
+        self.view = BoardView(self.size, self.P(390, HEIGHT // 2), self.u)
+        fs = self.px(22)
         x = 900
-        self.buttons.append(Button("Chơi lại", (x, 430), (220, 58), self.reset))
-        self.buttons.append(Button("Cài đặt", (x, 510), (220, 58), lambda: app.go("settings")))
-        self.buttons.append(Button("Menu chính", (x, 590), (220, 58), lambda: app.go("intro")))
+        self.buttons.append(Button("Restart", self.P(x, 430), self.sz(220, 58), self.reset, font_size=fs))
+        self.buttons.append(Button("Settings", self.P(x, 510), self.sz(220, 58),
+                                   lambda: self.app.go("settings"), font_size=fs))
+        self.buttons.append(Button("Main menu", self.P(x, 590), self.sz(220, 58),
+                                   lambda: self.app.go("intro"), font_size=fs))
+        if self.result:  # dang mo popup thi tao lai nut popup theo kich thuoc moi
+            self.make_popup_buttons()
 
     def reset(self):
-        # Controller là chủ sở hữu duy nhất của bàn cờ và trạng thái lượt chơi.
-        # Khi chơi lại, chỉ yêu cầu controller đặt lại ván; giao diện chỉ xóa
-        # trạng thái trình bày như hiệu ứng đang suy nghĩ hoặc cửa sổ kết quả.
-        self.controller.restart_game()
+        self.board.reset()
+        self.turn = PLAYER_HUMAN  # X luon di truoc
         self.thinking = False
-        self.ai_future = None
-        self.result = None
+        self.think_started = 0
+        self.result = None  # None: dang choi; "X", "O" hoac "draw": da xong
         self.result_started = 0
         self.popup_buttons = []
 
-    # --- Trạng thái hiển thị ---
+    # --- Trang thai hien thi ---
     def set_thinking(self, value):
-        """Đánh dấu giao diện đang chờ controller xử lý lượt của AI."""
+        """Goi True truoc khi AI tinh nuoc di, False khi tinh xong."""
         self.thinking = value
+        self.think_started = pygame.time.get_ticks()
+
+    def make_popup_buttons(self):
+        fs = self.px(22)
+        self.popup_buttons = [
+            Button("Restart", self.P(CX - 105, 495), self.sz(180, 56), self.reset, font_size=fs),
+            Button("Main menu", self.P(CX + 105, 495), self.sz(180, 56),
+                   lambda: self.app.go("intro"), font_size=fs),
+        ]
 
     def show_result(self, winner):
-        """Hiện kết quả: X, O hoặc hòa; ở chế độ đấu máy, người chơi là X."""
+        """winner la "X", "O" hoac "draw". Trong che do vs May, nguoi choi la X."""
         self.thinking = False
         self.result = winner
         self.result_started = pygame.time.get_ticks()
-        self.popup_buttons = [
-            Button("Chơi lại", (CX - 105, 495), (180, 56), self.reset),
-            Button("Menu chính", (CX + 105, 495), (180, 56), lambda: self.app.go("intro")),
-        ]
+        self.make_popup_buttons()
 
     def handle(self, event):
-        self._sync_result()
-        if self.result:
-            # Khi cửa sổ kết quả hiện ra, chỉ nút âm thanh và nút trong cửa sổ
-            # được nhận thao tác; các nút phía sau không được bấm xuyên qua.
+        if self.result:  # popup dang mo thi khoa ban co va cac nut phia sau
             for button in self.buttons[:1] + self.popup_buttons:
                 if button.handle(event):
                     break
             return
-        if self.thinking:
-            # Trong lúc AI đang chạy, chỉ cho phép đổi âm thanh. Các nút chơi
-            # lại hoặc đổi màn hình phải bị khóa để không sửa bàn cờ giữa lượt.
-            self.buttons[0].handle(event)
-            return
         if super().handle(event):
+            return
+        if DEMO and event.type == pygame.KEYDOWN:
+            keys = {pygame.K_1: "X", pygame.K_2: "O", pygame.K_3: "draw"}
+            if event.key in keys:
+                self.show_result(keys[event.key])
+                return
+        if self.thinking:  # cho may, chua cho dat quan
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             cell = self.view.cell_at(event.pos)
-            if cell is not None:
+            if cell:
                 self.on_cell_click(*cell)
 
     def on_cell_click(self, row, col):
         self.play_move(row, col)
 
     def play_move(self, row, col):
-        """Chuyển nước đi cho controller và cập nhật hiệu ứng theo kết quả."""
-        if self.result or self.thinking:
+        """Dat quan cho nguoi dang toi luot, roi xet thang, hoa, doi luot."""
+        player = self.turn
+        if self.result or not self.board.place_move(row, col, player):
             return
-        # Controller kiểm tra lượt, cập nhật bàn cờ, xét thắng/hòa và gọi AI
-        # ở chế độ người đấu với máy. Giao diện không tự gọi AI hoặc sửa bàn cờ.
-        if self.controller.mode == "pvc":
-            self.set_thinking(True)
-            self.ai_future = self.app.ai_executor.submit(
-                self.controller.handle_move, row, col
-            )
-            return
-        self.controller.handle_move(row, col)
-        self._sync_result()
-
-    def update_ai(self):
-        # Chờ tác vụ điều khiển hoàn tất trên luồng nền để hoạt ảnh và cửa sổ
-        # vẫn phản hồi trong lúc AI tính toán; lấy kết quả tại luồng giao diện
-        # để lỗi từ controller không bị che giấu.
-        if self.ai_future is None or not self.ai_future.done():
-            return
-        future = self.ai_future
-        try:
-            future.result()
-        finally:
-            self.ai_future = None
-            self.set_thinking(False)
-        self._sync_result()
-
-    def _sync_result(self):
-        """Đổi trạng thái kết thúc của controller thành cửa sổ kết quả một lần."""
-        if (
-            self.result is not None
-            or self.ai_future is not None
-            or not self.controller.game_over
-        ):
-            return
-        if self.controller.is_draw:
+        if check_win(self.board.grid, row, col, player, self.win_length):
+            self.show_result(SYMBOLS[player])
+        elif self.board.is_full():
             self.show_result("draw")
         else:
-            self.show_result(SYMBOLS[self.controller.winner])
+            self.turn = PLAYER_AI if player == PLAYER_HUMAN else PLAYER_HUMAN
+            if self.app.settings["mode"] == "pvc" and self.turn == PLAYER_AI:
+                self.set_thinking(True)
+
+    def choose_ai_move(self):
+        # TAM THOI: chon o trong ngau nhien. Khi co AI thi thay phan nay.
+        empty = [(r, c) for r in range(self.size) for c in range(self.size)
+                 if self.board.is_valid_move(r, c)]
+        return random.choice(empty)
+
+    def update_ai(self):
+        if not self.thinking or pygame.time.get_ticks() - self.think_started < 1000:
+            return
+        self.set_thinking(False)
+        self.play_move(*self.choose_ai_move())
 
     def draw(self, surface):
         self.update_ai()
         super().draw(surface)
+        P, px = self.P, self.px
         cell = self.view.cell_at(pygame.mouse.get_pos())
-        if cell is not None and (
-            self.thinking
-            or self.result
-            or not self.controller.board_model.is_valid_move(*cell)
-        ):
+        if cell and (self.thinking or self.result or not self.board.is_valid_move(*cell)):
             cell = None
-        grid = [[SYMBOLS[value] for value in row] for row in self.controller.board]
+        grid = [[SYMBOLS[value] for value in row] for row in self.board.grid]
         self.view.draw(surface, grid, cell)
-        panel(surface, pygame.Rect(765, 100, 270, 260))
-        mode = "Người vs Người" if self.controller.mode == "pvp" else "Người vs Máy"
-        text(surface, mode, 22, (900, 140), bold=True)
-        text(surface, f"Bàn {self.size} x {self.size}, thắng {self.win_length}", 18, (900, 178))
+        panel(surface, self.R(765, 100, 270, 260))
+        mode = "Player vs Player" if self.app.settings["mode"] == "pvp" else "Player vs Computer"
+        text(surface, mode, px(22), P(900, 140), bold=True)
+        text(surface, f"Board {self.size} x {self.size}, {self.win_length} in a row", px(18), P(900, 178))
         if self.thinking:
             ms = pygame.time.get_ticks()
-            draw_robot(surface, (885, 270), ms)
-            text(surface, "Máy đang suy nghĩ" + "." * (ms // 350 % 4), 18, (900, 332))
+            draw_sprite(surface, draw_robot, P(885, 270), self.u, 260, ms)
+            text(surface, "Computer is thinking" + "." * (ms // 350 % 4), px(18), P(900, 332))
         else:
-            text(surface, "Lượt đi", 20, (900, 235))
-            if not self.controller.game_over:
-                draw_piece(
-                    surface,
-                    SYMBOLS[self.controller.current_player],
-                    (900, 297),
-                    38,
-                )
+            text(surface, "Turn", px(20), P(900, 235))
+            draw_piece(surface, SYMBOLS[self.turn], P(900, 297), px(38))
         self.draw_buttons(surface)
         if self.result:
             self.draw_popup(surface)
 
     def draw_popup(self, surface):
+        P, px = self.P, self.px
         ms = pygame.time.get_ticks() - self.result_started
-        pvc = self.controller.mode == "pvc"
+        pvc = self.app.settings["mode"] == "pvc"
         lost = pvc and self.result == "O"
-        shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        shade = pygame.Surface((self.w, self.h), pygame.SRCALPHA)
         shade.fill((10, 18, 40, 190) if lost else (0, 0, 0, 150))
         surface.blit(shade, (0, 0))
         if lost:
-            draw_rain(surface, ms)
+            draw_rain(surface, ms, self.w, self.h)
         elif self.result != "draw":
-            draw_fireworks(surface, ms)
+            draw_fireworks(surface, ms, self.w, self.h)
 
-        box = pygame.Rect(0, 0, 460, 380)
-        grow = min(1.0, 0.6 + ms / 500)  # Phóng to hộp kết quả trong nửa giây đầu.
-        box.size = (int(460 * grow), int(380 * grow))
-        box.center = (CX, HEIGHT // 2)
+        grow = min(1.0, 0.6 + ms / 500)  # popup phong to dan
+        box = pygame.Rect(0, 0, int(px(460) * grow), int(px(380) * grow))
+        box.center = (self.cx, self.cy)
         panel(surface, box, (46, 54, 72) if lost else (60, 40, 24), alpha=245)
         if grow < 1:
             return
 
         if self.result == "draw":
-            title, note = "HÒA!", "Hai bên ngang tài ngang sức"
-            draw_piece(surface, "X", (CX - 55, 270), 42)
-            draw_piece(surface, "O", (CX + 55, 270), 42)
+            title, note = "DRAW!", "Both sides are evenly matched"
+            draw_piece(surface, "X", P(CX - 55, 270), px(42))
+            draw_piece(surface, "O", P(CX + 55, 270), px(42))
         elif lost:
-            title, note = "THẤT BẠI", "Máy thắng ván này. Thử lại nhé!"
-            draw_cloud(surface, (CX, 255))
+            title, note = "YOU LOST", "The computer won this game. Try again!"
+            draw_sprite(surface, draw_cloud, P(CX, 255), self.u, 200)
         else:
-            title = "CHIẾN THẮNG!" if pvc else f"{self.result} THẮNG!"
-            note = "Bạn đã hạ được máy" if pvc else "Chúc mừng người chiến thắng"
-            draw_piece(surface, self.result, (CX, int(262 + math.sin(ms / 250) * 7)), 52)
-        text(surface, title, 40, (CX, 368), bold=True)
-        text(surface, note, 19, (CX, 420))
+            title = "VICTORY!" if pvc else f"{self.result} WINS!"
+            note = "You beat the computer" if pvc else "Congratulations to the winner"
+            draw_piece(surface, self.result, P(CX, 262 + math.sin(ms / 250) * 7), px(52))
+        text(surface, title, px(40), P(CX, 368), bold=True)
+        text(surface, note, px(19), P(CX, 420))
         for button in self.popup_buttons:
             button.draw(surface)
 
@@ -567,8 +607,8 @@ class CaroApp:
         pygame.init()
         pygame.display.set_caption("Caro Rừng Xanh")
         self.window = pygame.display.set_mode(
-            (WIDTH, HEIGHT), pygame.SCALED | pygame.RESIZABLE
-        )
+            (WIDTH, HEIGHT), pygame.RESIZABLE)
+        self.w, self.h = WIDTH, HEIGHT
         self.clock = pygame.time.Clock()
         self.settings = {"mode": "pvp", "size": controller.board_size}
         self.ai_executor = ThreadPoolExecutor(
@@ -606,6 +646,16 @@ class CaroApp:
         )
         self.go("play")
 
+    def sync_size(self):
+        """Moi khung hinh: so kich thuoc cua so that voi kich thuoc game dang dung."""
+        ww, wh = pygame.display.get_window_size()
+        if ww < 200 or wh < 200:  # dang thu nho xuong taskbar
+            return
+        if (ww, wh) != (self.w, self.h):
+            self.window = pygame.display.set_mode((ww, wh), pygame.RESIZABLE)
+            self.w, self.h = ww, wh
+            self.screen.layout(ww, wh)
+
     def go(self, name):
         if isinstance(getattr(self, "screen", None), PlayScreen) and name != "play":
             self.controller.clear_saved_game()
@@ -623,6 +673,7 @@ class CaroApp:
                             self.running = False
                     else:
                         self.screen.handle(event)
+                self.sync_size()
                 self.screen.draw(self.window)
                 pygame.display.flip()
                 self.clock.tick(60)

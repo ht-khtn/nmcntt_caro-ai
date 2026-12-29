@@ -20,6 +20,5 @@ def main():
         app.go("play")
     app.run()
 
-
 if __name__ == "__main__":
     main()
