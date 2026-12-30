@@ -14,7 +14,6 @@ from functools import lru_cache
 from pathlib import Path
 
 import pygame
-from game import Board, check_win 
 from game import EMPTY, PLAYER_AI, PLAYER_HUMAN, DEFAULT_WIN_LENGTH
 
 # Controller và AI lưu quân bằng số; giao diện chỉ chuyển các giá trị đó
@@ -425,7 +424,7 @@ class SettingsScreen(Screen):
         self.buttons.append(Button("Back", self.P(CX - 130, 560), self.sz(220, 64),
                                    lambda: self.app.go("intro"), font_size=fs))
         self.buttons.append(Button("Play", self.P(CX + 130, 560), self.sz(220, 64),
-                                   lambda: self.app.go("play"), font_size=fs))
+                                   self.app.start_game, font_size=fs))
 
     def draw(self, surface):
         super().draw(surface)
@@ -439,140 +438,159 @@ class SettingsScreen(Screen):
 
 class PlayScreen(Screen):
     def __init__(self, app):
-        self.size = app.settings["size"]
-        self.board = Board(self.size)
-        # Ban 3x3 can 3 quan lien, ban lon theo luat mac dinh (5 quan)
-        self.win_length = min(self.size, DEFAULT_WIN_LENGTH)
-        self.reset()
+        self.ai_future: Future | None = None
+        self.ai_error = None
+        self.popup_started = None
+        self.popup_buttons = []
         super().__init__(app)  # se goi layout() -> build()
+        self.sync_popup()
+
+    @property
+    def controller(self):
+        return self.app.controller
+
+    @property
+    def ai_running(self):
+        future = getattr(self, "ai_future", None)
+        return future is not None and not future.done()
+
+    @property
+    def popup_open(self):
+        if self.ai_future is not None:
+            return False
+        return self.controller.game_over or self.ai_error is not None
 
     def build(self):
-        # ban co va nut duoc tao lai moi lan resize, du lieu van co (self.board) giu nguyen
-        self.view = BoardView(self.size, self.P(390, HEIGHT // 2), self.u)
+        self.view = BoardView(self.controller.board_size, self.P(390, HEIGHT // 2), self.u)
         fs = self.px(22)
         x = 900
-        self.buttons.append(Button("Restart", self.P(x, 430), self.sz(220, 58), self.reset, font_size=fs))
+        self.buttons.append(Button("Restart", self.P(x, 430), self.sz(220, 58), self.restart, font_size=fs))
         self.buttons.append(Button("Settings", self.P(x, 510), self.sz(220, 58),
                                    lambda: self.app.go("settings"), font_size=fs))
         self.buttons.append(Button("Main menu", self.P(x, 590), self.sz(220, 58),
                                    lambda: self.app.go("intro"), font_size=fs))
-        if self.result:  # dang mo popup thi tao lai nut popup theo kich thuoc moi
+        if self.popup_open:
             self.make_popup_buttons()
 
-    def reset(self):
-        self.board.reset()
-        self.turn = PLAYER_HUMAN  # X luon di truoc
-        self.thinking = False
-        self.think_started = 0
-        self.result = None  # None: dang choi; "X", "O" hoac "draw": da xong
-        self.result_started = 0
+    def restart(self):
+        if self.ai_running:
+            return
+        self.controller.restart_game()
+        self.ai_future = None
+        self.ai_error = None
+        self.popup_started = None
         self.popup_buttons = []
-
-    # --- Trang thai hien thi ---
-    def set_thinking(self, value):
-        """Goi True truoc khi AI tinh nuoc di, False khi tinh xong."""
-        self.thinking = value
-        self.think_started = pygame.time.get_ticks()
 
     def make_popup_buttons(self):
         fs = self.px(22)
         self.popup_buttons = [
-            Button("Restart", self.P(CX - 105, 495), self.sz(180, 56), self.reset, font_size=fs),
+            Button("Restart", self.P(CX - 105, 495), self.sz(180, 56), self.restart, font_size=fs),
             Button("Main menu", self.P(CX + 105, 495), self.sz(180, 56),
                    lambda: self.app.go("intro"), font_size=fs),
         ]
 
-    def show_result(self, winner):
-        """winner la "X", "O" hoac "draw". Trong che do vs May, nguoi choi la X."""
-        self.thinking = False
-        self.result = winner
-        self.result_started = pygame.time.get_ticks()
-        self.make_popup_buttons()
+    def sync_popup(self):
+        if self.popup_open:
+            if self.popup_started is None:
+                self.popup_started = pygame.time.get_ticks()
+            self.make_popup_buttons()
+        else:
+            self.popup_started = None
+            self.popup_buttons = []
+
+    def finish_ai_future(self):
+        future = getattr(self, "ai_future", None)
+        if future is None or not future.done():
+            return
+        self.ai_future = None
+        try:
+            future.result()
+        except Exception as error:
+            self.ai_error = f"{type(error).__name__}: {error}"
+        self.sync_popup()
+
+    def wait_for_ai(self):
+        if self.ai_future is not None:
+            try:
+                self.ai_future.result()
+            except Exception as error:
+                self.ai_error = f"{type(error).__name__}: {error}"
+            self.ai_future = None
+            self.sync_popup()
 
     def handle(self, event):
-        if self.result:  # popup dang mo thi khoa ban co va cac nut phia sau
+        self.finish_ai_future()
+        if self.ai_running:
+            self.buttons[0].handle(event)
+            return
+        if self.popup_open:
             for button in self.buttons[:1] + self.popup_buttons:
                 if button.handle(event):
                     break
             return
         if super().handle(event):
             return
-        if DEMO and event.type == pygame.KEYDOWN:
-            keys = {pygame.K_1: "X", pygame.K_2: "O", pygame.K_3: "draw"}
-            if event.key in keys:
-                self.show_result(keys[event.key])
-                return
-        if self.thinking:  # cho may, chua cho dat quan
-            return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             cell = self.view.cell_at(event.pos)
-            if cell:
+            if cell is not None:
                 self.on_cell_click(*cell)
 
     def on_cell_click(self, row, col):
         self.play_move(row, col)
 
     def play_move(self, row, col):
-        """Dat quan cho nguoi dang toi luot, roi xet thang, hoa, doi luot."""
-        player = self.turn
-        if self.result or not self.board.place_move(row, col, player):
+        if self.popup_open or self.ai_running or self.controller.game_over:
             return
-        if check_win(self.board.grid, row, col, player, self.win_length):
-            self.show_result(SYMBOLS[player])
-        elif self.board.is_full():
-            self.show_result("draw")
-        else:
-            self.turn = PLAYER_AI if player == PLAYER_HUMAN else PLAYER_HUMAN
-            if self.app.settings["mode"] == "pvc" and self.turn == PLAYER_AI:
-                self.set_thinking(True)
-
-    def choose_ai_move(self):
-        # TAM THOI: chon o trong ngau nhien. Khi co AI thi thay phan nay.
-        empty = [(r, c) for r in range(self.size) for c in range(self.size)
-                 if self.board.is_valid_move(r, c)]
-        return random.choice(empty)
-
-    def update_ai(self):
-        if not self.thinking or pygame.time.get_ticks() - self.think_started < 1000:
-            return
-        self.set_thinking(False)
-        self.play_move(*self.choose_ai_move())
+        if self.controller.mode == "pvp":
+            self.controller.handle_move(row, col)
+            self.sync_popup()
+        elif self.controller.current_player == PLAYER_HUMAN:
+            self.ai_future = self.app.ai_executor.submit(
+                self.controller.handle_human_move, row, col
+            )
 
     def draw(self, surface):
-        self.update_ai()
+        self.finish_ai_future()
+        self.sync_popup()
         super().draw(surface)
         P, px = self.P, self.px
         cell = self.view.cell_at(pygame.mouse.get_pos())
-        if cell and (self.thinking or self.result or not self.board.is_valid_move(*cell)):
+        if cell and (self.ai_running or self.popup_open):
             cell = None
-        grid = [[SYMBOLS[value] for value in row] for row in self.board.grid]
+        board = [row[:] for row in self.controller.board]
+        grid = [[SYMBOLS[value] for value in row] for row in board]
         self.view.draw(surface, grid, cell)
         panel(surface, self.R(765, 100, 270, 260))
-        mode = "Player vs Player" if self.app.settings["mode"] == "pvp" else "Player vs Computer"
+        controller = self.controller
+        mode = "Player vs Player" if controller.mode == "pvp" else "Player vs Computer"
         text(surface, mode, px(22), P(900, 140), bold=True)
-        text(surface, f"Board {self.size} x {self.size}, {self.win_length} in a row", px(18), P(900, 178))
-        if self.thinking:
+        text(surface, f"Board {controller.board_size} x {controller.board_size}, "
+             f"{controller.win_length} in a row", px(18), P(900, 178))
+        if self.ai_running:
             ms = pygame.time.get_ticks()
             draw_sprite(surface, draw_robot, P(885, 270), self.u, 260, ms)
             text(surface, "Computer is thinking" + "." * (ms // 350 % 4), px(18), P(900, 332))
         else:
             text(surface, "Turn", px(20), P(900, 235))
-            draw_piece(surface, SYMBOLS[self.turn], P(900, 297), px(38))
+            text(surface, SYMBOLS[controller.current_player], px(38), P(900, 297), bold=True)
         self.draw_buttons(surface)
-        if self.result:
+        if self.ai_error is not None:
+            self.draw_error_popup(surface)
+        elif self.popup_open:
             self.draw_popup(surface)
 
     def draw_popup(self, surface):
         P, px = self.P, self.px
-        ms = pygame.time.get_ticks() - self.result_started
-        pvc = self.app.settings["mode"] == "pvc"
-        lost = pvc and self.result == "O"
+        ms = pygame.time.get_ticks() - self.popup_started
+        controller = self.controller
+        pvc = controller.mode == "pvc"
+        lost = pvc and controller.winner == PLAYER_AI
         shade = pygame.Surface((self.w, self.h), pygame.SRCALPHA)
         shade.fill((10, 18, 40, 190) if lost else (0, 0, 0, 150))
         surface.blit(shade, (0, 0))
         if lost:
             draw_rain(surface, ms, self.w, self.h)
-        elif self.result != "draw":
+        elif not controller.is_draw:
             draw_fireworks(surface, ms, self.w, self.h)
 
         grow = min(1.0, 0.6 + ms / 500)  # popup phong to dan
@@ -582,7 +600,7 @@ class PlayScreen(Screen):
         if grow < 1:
             return
 
-        if self.result == "draw":
+        if controller.is_draw:
             title, note = "DRAW!", "Both sides are evenly matched"
             draw_piece(surface, "X", P(CX - 55, 270), px(42))
             draw_piece(surface, "O", P(CX + 55, 270), px(42))
@@ -590,11 +608,39 @@ class PlayScreen(Screen):
             title, note = "YOU LOST", "The computer won this game. Try again!"
             draw_sprite(surface, draw_cloud, P(CX, 255), self.u, 200)
         else:
-            title = "VICTORY!" if pvc else f"{self.result} WINS!"
+            winner = SYMBOLS[controller.winner]
+            title = "VICTORY!" if pvc else f"{winner} WINS!"
             note = "You beat the computer" if pvc else "Congratulations to the winner"
-            draw_piece(surface, self.result, P(CX, 262 + math.sin(ms / 250) * 7), px(52))
+            draw_piece(surface, winner, P(CX, 262 + math.sin(ms / 250) * 7), px(52))
         text(surface, title, px(40), P(CX, 368), bold=True)
         text(surface, note, px(19), P(CX, 420))
+        for button in self.popup_buttons:
+            button.draw(surface)
+
+    def draw_error_popup(self, surface):
+        P, px = self.P, self.px
+        shade = pygame.Surface((self.w, self.h), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 180))
+        surface.blit(shade, (0, 0))
+        box = self.R(CX - 270, 185, 540, 350)
+        panel(surface, box, (68, 42, 34), alpha=245)
+        text(surface, "AI ERROR", px(34), P(CX, 245), bold=True)
+        message = f"{self.ai_error}"
+        error_font = font(px(16))
+        words = message.split()
+        lines = []
+        line = ""
+        for word in words:
+            candidate = f"{line} {word}".strip()
+            if error_font.size(candidate)[0] > px(460) and line:
+                lines.append(line)
+                line = word
+            else:
+                line = candidate
+        if line:
+            lines.append(line)
+        for index, line in enumerate(lines[:5]):
+            text(surface, line, px(16), P(CX, 300 + index * 28))
         for button in self.popup_buttons:
             button.draw(surface)
 
@@ -610,7 +656,7 @@ class CaroApp:
             (WIDTH, HEIGHT), pygame.RESIZABLE)
         self.w, self.h = WIDTH, HEIGHT
         self.clock = pygame.time.Clock()
-        self.settings = {"mode": "pvp", "size": controller.board_size}
+        self.settings = {"mode": controller.mode, "size": controller.board_size}
         self.ai_executor = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="caro-ai"
         )
@@ -657,6 +703,10 @@ class CaroApp:
             self.screen.layout(ww, wh)
 
     def go(self, name):
+        if isinstance(getattr(self, "screen", None), PlayScreen):
+            self.screen.finish_ai_future()
+            if self.screen.ai_running:
+                return
         if isinstance(getattr(self, "screen", None), PlayScreen) and name != "play":
             self.controller.clear_saved_game()
         self.screen = self.screens[name](self)
@@ -666,7 +716,8 @@ class CaroApp:
             while self.running:
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT:
-                        # tui thêm khúc này để có thể thoát
+                        if isinstance(self.screen, PlayScreen):
+                            self.screen.wait_for_ai()
                         if self.controller.confirm_exit(
                             save_current_game=isinstance(self.screen, PlayScreen)
                         ):
