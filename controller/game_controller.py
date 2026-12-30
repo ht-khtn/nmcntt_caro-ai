@@ -130,7 +130,6 @@ class GameController:
         if not self.board_model.place_move(row, col, self.HUMAN_PLAYER):
             return False
 
-        self._record_ai_game_state(self.HUMAN_PLAYER)
         self._update_game_state(row, col, self.HUMAN_PLAYER)
         if not self.game_over:
             self.current_player = self.COMPUTER_PLAYER
@@ -146,7 +145,6 @@ class GameController:
                 self.winner = None
                 self.game_over = True
                 self.is_draw = True
-                self._notify_ai_game_end()
                 return
             raise RuntimeError("AI returned no move while empty cells remain")
 
@@ -161,7 +159,6 @@ class GameController:
         if not self.board_model.place_move(row, col, self.COMPUTER_PLAYER):
             raise RuntimeError(f"AI returned an illegal move: {move!r}")
 
-        self._record_ai_game_state(self.COMPUTER_PLAYER)
         self._update_game_state(row, col, self.COMPUTER_PLAYER)
         if not self.game_over:
             self.current_player = self.HUMAN_PLAYER
@@ -252,5 +249,3 @@ class GameController:
         elif self.board_model.is_full():
             self.game_over = True
             self.is_draw = True
-        if self.game_over:
-            self._notify_ai_game_end()
